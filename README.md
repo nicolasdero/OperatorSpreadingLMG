@@ -11,7 +11,7 @@ OperatorSpreadingLMG is the software used for the numerical computations present
 In this work, we study the dynamics of operators in (periodically kicked) spin models with full permutation invariance. We focus on the paradigmatic fully-connected quantum Ising model, also known as the Lipkin-Meshkov-Glick (LMG) model, and show that its operator dynamics can be mapped onto an effective problem of interacting bosons. As observed in previous studies, we find rapid growth of operator complexity, a phenomenon commonly associated with quantum many-body chaos and information scrambling. We address the complementary question of ergodicity of long-time operator dynamics. Exploiting the effective bosonic mapping and the resulting reduction in the dimensionality of the operator space, we perform a detailed analysis of the time evolution of the full counting statistics of operator support size (Pauli weight probability distribution) for large systems and long times. By analyzing the Ruelle-Pollicott spectrum of a truncated operator propagator, we provide evidence for an approximately conserved operator with finite average support.
 
 <p float="left">
-  <img src="https://github.com/nicolasdero/OperatorSpreadingLMG/blob/main/probability_animation.gif?raw=true" height="275" />
+  <img src="https://github.com/nicolasdero/OperatorSpreadingLMG/blob/main/probability_animation.gif?raw=true" height="400" />
 </p>
 
 ## General information
@@ -64,7 +64,7 @@ On Apple Silicon Macs, make sure you are using the Apple Silicon version of Home
 
     uname -m
 
-which should return `arm64` on an Apple Silicon Mac. For more information about `OpenMP` and `QuSpin`, visit the corresponding [`QuSpin documentation`](https://quspin.github.io/QuSpin/tutorials/parallelization.html).
+which should return `arm64` on an Apple Silicon Mac. For more information about `OpenMP` and `QuSpin`, visit the corresponding [QuSpin documentation](https://quspin.github.io/QuSpin/tutorials/parallelization.html).
 
 ## Running the notebooks
 
@@ -73,7 +73,7 @@ After installation, activate the environment and start `jupyter-notebook`:
     conda activate OperatorSpreadingLMG
     jupyter-notebook
 
-You can then open the [`project notebook`](./project_notebook.ipynb).
+You can then run the [`project notebook`](./project_notebook.ipynb).
 
 ## Tested environment
 
