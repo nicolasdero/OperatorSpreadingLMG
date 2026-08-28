@@ -1,4 +1,4 @@
-name: OperatorSpreadingToolbox
+name: OperatorSpreadingLMG
 channels: 
   - conda-forge
 dependencies:
