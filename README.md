@@ -16,6 +16,8 @@ In this work, we study the dynamics of operators in (periodically kicked) spin m
   <img src="https://github.com/nicolasdero/OperatorSpreadingLMG/blob/main/probability_animation.gif?raw=true" height="400" />
 </p>
 
+&nbsp;
+
 ## General information
 
 OperatorSpreadingLMG provides Python classes implementing the numerical tools required to study operator dynamics in spin models with full permutation invariance. The three classes are implemented in the [`OperatorSpreadingToolbox`](./OperatorSpreadingToolbox) folder. Some functions and methods rely on the [QuSpin](https://github.com/QuSpin/QuSpin) package, which makes certain structures and operations more convenient to work with.
