@@ -7,6 +7,8 @@ from scipy.special import factorial
 from math import comb
 from numba import njit, types
 from numba.typed import Dict
+from fractions import Fraction
+from functools import lru_cache
 from joblib import Parallel, delayed
 from quspin.basis import boson_basis_1d
 from quspin.operators import hamiltonian, exp_op
@@ -1061,7 +1063,7 @@ class OpGrowthOTSS():
 
         return N_op_array, S2_op_array, E_op_array, S3P_op_array, S3M_op_array
 
-    def multiplicity(self, S: float) -> int:
+    def multiplicity(self, S: float, N_other: int | None = None) -> int:
         """
         Computes the multiplicity of a spin-S irreducible representation of SU(2) contained in the sector with quantum number S, see Eq. (11) of the paper.
 
@@ -1069,6 +1071,9 @@ class OpGrowthOTSS():
         ----------
         S: float
             Spin quantum number, which can be a non-negative integer or half-integer.
+
+        N_other: int, optional
+            Total number of spins. Defaults to self.N. Used in the g function below.
 
         Returns
         -------
@@ -1081,47 +1086,78 @@ class OpGrowthOTSS():
         >>> model_OTSS.multiplicity(2)
         75
         """
+        N = self.N if N_other is None else N_other
+
         if S < 0 or not np.isclose(2 * S, round(2 * S)):
             raise ValueError("S must be a non-negative integer or half-integer.")
+        if not np.isclose(N / 2 - S, round(N / 2 - S)):
+            raise ValueError("S must be an integer for even N and a half-integer for odd N.")
     
-        k1 = int(self.N / 2 - S)
-        k2 = int(self.N / 2 - S - 1)
+        k1 = int(N / 2 - S)
+        k2 = int(N / 2 - S - 1)
 
-        term1 = comb(self.N, k1) if 0 <= k1 <= self.N else 0
-        term2 = comb(self.N, k2) if 0 <= k2 <= self.N else 0
+        term1 = comb(N, k1) if 0 <= k1 <= N else 0
+        term2 = comb(N, k2) if 0 <= k2 <= N else 0
         m = term1 - term2
 
         return m
 
     def formulas_spin_probability(self) -> tuple:
         """
-        Returns the analytical formulas for the probability distribution of operators in spin-S sectors for the specific operators Z = (N - 1, 0, 0, 1) and XX = (N - 2, 0, 2, 0), see Eqs. (37a) and (37b) of the paper. The formulas are valid for even N.
+        Returns the probability distribution of operators in spin-S sectors (see Eq. (39) in the paper) for the following classes of operators:
+
+            - X, Y and Z (Eq. (40a))
+            - XX, YY and ZZ (Eq. (40b))
+            - XY, XZ and YZ (not computed in the paper)
+            - XXYZ, XYYZ and XYZZ (not computed in the paper)
+        
+        For the first and second classes of operators, the formulas are analytical. For the third and fourth classes of operators, the formulas are numerical 
+        and obtained using Eq. (39). The analytical formulas are valid for even values of N.
 
         Returns
         -------
-        analytical_Z: numpy.ndarray (of shape (int(N/2) + 1,))
-            Analytical formula for the probability distribution of the operator Z in spin-S sectors.
+        analytical_class_I: numpy.ndarray (of shape (int(N/2) + 1,))
+            Analytical formula for the probability distribution of the operators X, Y and Z in spin-S sectors.
 
-        analytical_XX: numpy.ndarray (of shape (int(N/2) + 1,))
-            Analytical formula for the probability distribution of the operator XX in spin-S sectors.
+        analytical_class_II: numpy.ndarray (of shape (int(N/2) + 1,))
+            Analytical formula for the probability distribution of the operator XX, YY and ZZ in spin-S sectors.
+
+        numerical_class_III: numpy.ndarray (of shape (int(N/2) + 1,))
+            Numerical evaluation of the probability distribution of the operators XY, XZ and YZ in spin-S sectors.
+
+        numerical_class_IV: numpy.ndarray (of shape (int(N/2) + 1,))
+            Numerical evaluation of the probability distribution of the operators XXYZ, XYYZ and XYZZ in spin-S sectors.
 
         Example
         -------
-        >>> model_OTSS = OpGrowthOTSS(10, 1, 1, [[2, 1]], basis_type = "QS")
+        >>> model_OTSS = OpGrowthOTSS(10, 1, 1, [[2, 1]], basis_type = "explicit")
         >>> model_OTSS.formulas_spin_probability()
-        (array([0., 0.0703125 , 0.29296875, 0.3828125, 0.2109375, 0.04296875]),
-         array([0.02278646, 0.08398438, 0.09928385, 0.3030599, 0.36269531, 0.1281901]))
+        (array([0., 0.0703125, 0.29296875, 0.3828125 , 0.2109375 ,0.04296875]),
+         array([0.02278646, 0.08398438, 0.09928385, 0.3030599 , 0.36269531, 0.1281901]),
+         array([0., 0.0078125, 0.13671875, 0.3828125, 0.3609375, 0.11171875]),
+         array([0., 0.00446429, 0.04464286, 0.140625, 0.42723214, 0.38303571]))
         """
         if self.N % 2 == 1:
             raise ValueError("The formulas_spin_probability method is only applicable for even N.")
 
-        analytical_Z = np.asarray([(4 * self.multiplicity(S) * S * (S + 1) * (2 * S + 1) / 3) / (self.N * (2 ** self.N)) for S in range(int(self.N / 2 + 1))])
-        analytical_XX = np.asarray([(self.multiplicity(S) / (2 ** self.N)) * (self.N / (self.N - 1)) * 0.5 * (
+        analytical_class_I = np.asarray([(4 * self.multiplicity(S) * S * (S + 1) * (2 * S + 1) / 3) / (self.N * (2 ** self.N)) for S in range(int(self.N / 2 + 1))])
+        analytical_class_II = np.asarray([(self.multiplicity(S) / (2 ** self.N)) * (self.N / (self.N - 1)) * 0.5 * (
                           (16.0 / self.N ** 2) * ((1.0 / 15.0) * S * (S + 1) * (2 * S + 1) * (3 * S**2 + 3 * S - 1))
-                         -(8.0 / self.N) * ((1.0 / 3.0) * S * (S + 1) * (2 * S + 1))
-                         +(2 * S + 1)) for S in range(int(self.N / 2 + 1))])
+                        -(8.0 / self.N) * ((1.0 / 3.0) * S * (S + 1) * (2 * S + 1)) + (2 * S + 1)) for S in range(int(self.N / 2 + 1))])
 
-        return analytical_Z, analytical_XX
+        numerical_class_III = np.zeros_like(analytical_class_I)
+        numerical_class_IV = np.zeros_like(analytical_class_I)
+        for S in range(int(self.N / 2 + 1)):
+            Sx, Sy, Sz = spin_operators(S)
+            Op_III = 4 * Sx @ Sy - 2j * Sz
+            Op_IV = (8 * Sx @ Sx @ Sy @ Sz - 4j * Sx @ Sx @ Sx - 8j * Sx @ Sz @ Sz + 8j * Sx @ Sy @ Sy + 2 * (6 - self.N) * Sy @ Sz + 1j * (self.N - 6) * Sx)
+            numerical_class_III[S] = np.real((self.multiplicity(S) / (2 ** self.N)) * np.trace(Op_III @ Op_III))
+            numerical_class_IV[S] = np.real((self.multiplicity(S) / (2 ** self.N)) * np.trace(Op_IV @ Op_IV))
+
+        numerical_class_III /= np.sum(numerical_class_III)
+        numerical_class_IV /= np.sum(numerical_class_IV)
+
+        return analytical_class_I, analytical_class_II, numerical_class_III, numerical_class_IV
 
     def approximation(self, list_operator: list) -> np.ndarray:
         """
@@ -1142,11 +1178,10 @@ class OpGrowthOTSS():
         -------
         >>> model_OTSS = OpGrowthOTSS(50, 1, 1, [[2, 1]], basis_type = "QS")
         >>> model_OTSS.approximation([3, 0, 0])
-        array([0.00000000e+00+0.j, 2.72735907e-03+0.j, 1.70245170e-02+0.j, 4.26413319e-02+0.j, 6.28490011e-02+0.j, 6.19384340e-02+0.j,
-               4.59016448e-02+0.j, 3.85549361e-02+0.j, 5.66766890e-02+0.j, 9.28669289e-02+0.j, 1.23363108e-01+0.j, 1.29328057e-01+0.j,
-               1.09589998e-01+0.j, 7.66833158e-02+0.j, 4.49222935e-02+0.j, 2.21962812e-02+0.j, 9.27281556e-03+0.j, 3.26932007e-03+0.j,
-               9.66991089e-04+0.j, 2.37419508e-04+0.j, 4.76022566e-05+0.j, 7.60428283e-06+0.j, 9.31924155e-07+0.j, 8.23533329e-08+0.j,
-               4.67492955e-09+0.j, 1.28106494e-10+0.j])
+        array([0.00000000e+00, 2.72735907e-03, 1.70245170e-02, 4.26413319e-02, 6.28490011e-02, 6.19384340e-02, 4.59016448e-02, 3.85549361e-02,
+               5.66766890e-02, 9.28669289e-02, 1.23363108e-01, 1.29328057e-01, 1.09589998e-01, 7.66833158e-02, 4.49222935e-02, 2.21962812e-02,
+               9.27281556e-03, 3.26932007e-03, 9.66991089e-04, 2.37419508e-04, 4.76022566e-05, 7.60428283e-06, 9.31924155e-07, 8.23533329e-08,
+               4.67492955e-09, 1.28106494e-10])
         """
         if self.N % 2 == 1:
             raise ValueError("The approximation method is only applicable for even N.")
@@ -1209,9 +1244,164 @@ class OpGrowthOTSS():
             operator = np.eye(2 * S + 1, dtype = np.float64)
             for i, op in enumerate(list_operator):    
                 operator = operator @ chi(op, spin_operators(S)[i] / np.sqrt(self.N))
-            approximation_list[S] = np.real((self.multiplicity(S) / (2 ** self.N)) * np.trace(np.linalg.matrix_power(operator, 2)))
+            approximation_list[S] = np.real(self.multiplicity(S) / (2 ** self.N) * np.trace(operator.conj().T @ operator))
 
         return approximation_list
+
+    @lru_cache(maxsize = None)
+    def g(self, S: float, k: int) -> Fraction:
+        r"""
+        Computes g_k(S) defined in Eq. (60) of the paper, i.e., the probability, averaged over andom operators in the spin-S sector, that a Pauli string drawn from it carries the identity 
+        on k given sites. It is used to compute spin-resolved ergodic distribution p^{S,max}(w) (see p_S_max below). The calculation is carried out in exact rational arithmetic (fractions.Fraction): 
+        g_k(S) enters the alternating inclusion-exclusion sum in p_S_max, whose terms involve very large binomial coefficients that nearly cancel. Floating-point arithmetic would lose accuracy in this 
+        cancellation for large N, whereas exact fractions keep the result exact.
+
+        Note: The function p_S_max below makes extensive calls to this function, so it is cached for performance reasons.
+
+        Parameters
+        ----------
+        S: float
+            Spin quantum number, which can be a non-negative integer or half-integer.
+
+        k: int
+            Number of fixed sites on which the Pauli string acts as the identity (0 <= k <= N).
+
+        Returns
+        -------
+        g_k_S: Fraction
+            Value of the g_k(S) function for the given S and k.
+
+        Example
+        -------
+        >>> model_OTSS = OpGrowthOTSS(10, 1, 1, [[2, 1]], basis_type = "explicit")
+        >>> model_OTSS.g(2, 3)
+        Fraction(13, 160)
+        >>> model_OTSS = OpGrowthOTSS(11, 1, 1, [[2, 1]], basis_type = "explicit")
+        >>> model_OTSS.g(5.5, 2)
+        Fraction(1, 12)
+        """
+        def C(n: int, r: int) -> int:                 
+            r"""     
+            Function that returns the binomial coefficient C(n, r) = n! / (r! * (n - r)!) if 0 <= r <= n, and returns 0 otherwise.
+            math.comb raises a ValueError for negative r, which occurs in the telescoped sum below. Returning 0 there is the correct convention.
+
+            Parameters
+            ----------
+            n: int
+                Total number of items.
+
+            r: int
+                Number of items to choose.
+
+            Returns
+            -------
+            C_n_r: int
+                Binomial coefficient C(n, r) if 0 <= r <= n, otherwise 0.
+
+            Example
+            -------
+            >>> C(5, 2)
+            10
+            """
+            C_n_r = comb(n, r) if 0 <= r <= n else 0
+
+            return C_n_r
+
+        if not isinstance(k, (int, np.integer)) or not 0 <= k <= self.N:
+            raise ValueError(f"k must be an integer with 0 <= k <= N = {self.N}.")
+
+        two_S = round(2 * S)
+        mS = self.multiplicity(S)
+        if mS == 0:
+            raise ValueError("Sector S is empty for this N.")
+        n = self.N - k
+        g_k_S = Fraction(0)
+
+        for two_T in range((k % 2), k + 1, 2):
+            mT = self.multiplicity(two_T / 2, N_other = k)
+            if mT == 0:
+                continue
+            lo = abs(two_S - two_T)
+            hi = two_S + two_T
+            J_sum = C(n, (n - lo) // 2) - C(n, (n - hi) // 2 - 1) 
+            if J_sum:
+                g_k_S += Fraction(mT * mT * J_sum, two_T + 1)
+
+        g_k_S /= ((2 ** k) * mS)
+
+        return g_k_S
+
+    def p_S_max(self, S: float, exact: bool = False) -> np.ndarray:
+        r"""
+        Returns the spin-resolved ergodic distribution p^{S,max}(w), w = 0, ..., N, defined in Eq. (59) of the paper and derived in Appendix J, obtained by uniformly averaging over operators 
+        belonging to the spin-S sector. The alternating sum is evaluated in exact rational arithmetic (see g function above) and converted to floats only at the end, so the result is exact up 
+        to that final conversion (if exact is set to True). In particular, sum_w p^{S,max}(w) = 1 exactly when exact = True.
+
+        Parameters
+        ----------
+        S: float
+            Spin quantum number, which can be a non-negative integer or half-integer.
+
+        exact: bool, optional
+            If True, returns the exact values as fractions.Fraction objects (array of dtype object). If False (default), returns them as floats.
+
+        Returns
+        -------
+        p_S: numpy.ndarray (of shape (N + 1,))
+            Array containing the values of p^{S,max}(w) for w = 0, ..., N, either as fractions or floats depending on the exact parameter.
+
+        Example
+        -------
+        >>> model_OTSS = OpGrowthOTSS(10, 1, 1, [[2, 1]], basis_type = "explicit")
+        >>> model_OTSS.p_S_max(2, exact = True)
+        array([Fraction(15, 1024), Fraction(9, 256), Fraction(29, 1024), Fraction(5, 128), Fraction(31, 512), Fraction(3, 64), Fraction(197, 2560), Fraction(63, 640), Fraction(399, 5120), 
+        Fraction(231, 1280), Fraction(1749, 5120)], dtype=object)
+        >>> model_OTSS.p_S_max(2, exact = False)
+        array([0.01464844, 0.03515625, 0.02832031, 0.0390625 , 0.06054688, 0.046875  , 0.07695312, 0.0984375 , 0.07792969, 0.18046875, 0.34160156])
+        """
+        gk = [self.g(S, k) for k in range(self.N + 1)]
+
+        p_S = np.zeros(self.N + 1, dtype = object if exact else float)
+        for w in range(self.N + 1):
+            s = sum((-1) ** j * comb(w, j) * gk[self.N - w + j] for j in range(w + 1))
+            p_S[w] = comb(self.N, w) * s
+
+        return p_S
+
+    def p_O_max(self, p_O_S: np.ndarray) -> np.ndarray:
+        r"""
+        Computes the refined ergodic prediction for the Pauli-weight distribution of an operator O, p^{O,max}(w), defined in Eq. (61) of the paper, i.e., the spin-resolved ergodic 
+        distributions p^{S,max}(w) averaged over the spin sectors with weights given by the spin distribution p_O(S) of the operator [Eq. (39)].
+
+        Note: formulas_spin_probability only covers a few operator classes. For other operators, p_O(S) can be obtained with the approximation method (which is only approximately normalized, 
+        so the result will sum to 1 only up to the same accuracy), or by extending formulas_spin_probability. For odd N, p_O(S) must be supplied by other means, since both of these methods require even N.
+
+        Parameters
+        ----------
+        p_O_S: array_like (one entry per spin sector)
+            Spin-sector distribution p_O(S), ordered by increasing S, i.e. S = 0, 1, ..., N/2 (even N) or S = 1/2, 3/2, ..., N/2 (odd N). Can be taken, e.g., from formulas_spin_probability() or approximation().
+
+        Returns
+        -------
+        p_O_max_result: np.ndarray (of shape (N + 1,))
+            Array containing the values of p^{O,max}(w) for w = 0, ..., N.
+
+        Example
+        -------
+        >>> model_OTSS = OpGrowthOTSS(10, 1, 1, [[2, 1]], basis_type = "explicit")
+        >>> formulas_spin_probability_list = model_OTSS.formulas_spin_probability()[0]  # Example: using the analytical formula for X, Y, Z operators
+        >>> model_OTSS.p_O_max(formulas_spin_probability_list)
+        array([0.00843048, 0.02261353, 0.03243256, 0.04174805, 0.05158997, 0.06280518, 0.07658386, 0.09521484, 0.12467194, 0.19558716, 0.28832245])
+        """
+        p_O_S = np.asarray(p_O_S, dtype = float)
+        p_S_max = np.array([self.p_S_max(two_S / 2) for two_S in range(self.N % 2, self.N + 1, 2)])
+
+        if p_O_S.shape[0] != p_S_max.shape[0]:
+            raise ValueError(f"p_O_S must have {p_S_max.shape[0]} entries (one per spin sector).")
+
+        p_O_max_result = p_O_S @ p_S_max
+
+        return p_O_max_result
 
     def eigenoperators(self, epsilon: float) -> np.ndarray:
         r"""
