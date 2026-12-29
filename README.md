@@ -4,7 +4,7 @@
 
 OperatorSpreadingLMG is the software used for the numerical computations presented in the article:
 
-> <i>Non-ergodic operator-growth dynamics in fully-connected quantum spin models</i>, De Ro, N., Piroli, L., and Lerose, A. (2026). [[preprint](https://arxiv.org/abs/)]
+> <i>Non-ergodic operator dynamics in fully-connected quantum spin models</i>, De Ro, N., Piroli, L., and Lerose, A. (2026). [[preprint](https://arxiv.org/abs/)]
 
 **Please cite this article if you use (a part of) this software for a publication.**
 
