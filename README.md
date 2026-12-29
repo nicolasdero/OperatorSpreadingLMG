@@ -1,6 +1,6 @@
 # OperatorSpreadingLMG
 
-<!-- [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.21337091-blue.svg)](https://doi.org/10.5281/zenodo.21337091) -->
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.21337091-blue.svg)](https://doi.org/10.5281/zenodo.25752003)
 
 OperatorSpreadingLMG is the software used for the numerical computations presented in the article:
 
