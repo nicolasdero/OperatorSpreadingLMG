@@ -19,7 +19,7 @@ factorial_list = np.array([1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 362880
 
 @njit
 def kron_fast(A: np.ndarray, B: np.ndarray) -> np.ndarray:
-    """
+    r"""
     Computes the Kronecker product of two square matrices A and B using Numba for optimization.
 
     Parameters
@@ -63,7 +63,7 @@ def kron_fast(A: np.ndarray, B: np.ndarray) -> np.ndarray:
 
 @njit
 def trace_Pauli_tensor_fast(alpha_list: np.ndarray, operator: np.ndarray, paulis: np.ndarray) -> complex:
-    """
+    r"""
     Computes the sum of the traces of an operator with the tensor products of Pauli matrices corresponding to the given |alpha>> state, as defined in Eq. (2) of the paper and used in Eq. (18).
 
     Parameters
@@ -104,7 +104,7 @@ def trace_Pauli_tensor_fast(alpha_list: np.ndarray, operator: np.ndarray, paulis
     return T
 
 class OpGrowthHilbert():
-    """
+    r"""
     Note 1: In principle, the architecture and workflow of this class could be optimized. In our case, this is not needed, since we are only interested in comparing the operator growth in the Hilbert space representation with the operator growth in the OTSS representation, which is much more efficient. Therefore, we do not need to optimize this part of the code.
     Note 2: The factorial list above for N = 0 to 20 is used to avoid computing factorials repeatedly. The length of the factorial list imposes a limit on the maximum number of sites N that can be used in the code. We limit N to be less than or equal to 20. Note that N = 20 is already unrealistically large for the Hilbert space representation.
     """
@@ -205,7 +205,7 @@ class OpGrowthHilbert():
         return self._basis
 
     def construct_operator(self, structure: list[list]) -> np.ndarray:
-        """
+        r"""
         Constructs an operator acting on the Hilbert space given a specific structure, see documentation of the __init__ method of the OpGrowthHilbert class above for details.
         This function is not optimized with Numba, since it is only called once in the code. Therefore, we do not need to optimize this part of the code.
 
@@ -304,7 +304,7 @@ class OpGrowthHilbert():
         return operator
 
     def OTSS_to_Hilbert(self, OTSS_state: list) -> list:
-        """
+        r"""
         (Conversion of a given operator acting on the Hilbert space to a vector of the OTSS, see Eq. (18) of the paper - Step 1)
         Given a [N0, N1, N2, N3] state (not a |N>> state), converts it into the corresponding |alpha>> states, see below Eq. (15) of the paper. 
         The number of resulting |alpha>> states is given by the formula for the number of non-trivial permutations of a multiset, i.e. N!/(N0! N1! N2! N3!), where N = N0 + N1 + N2 + N3.
@@ -332,14 +332,14 @@ class OpGrowthHilbert():
         return non_trivial_perm
 
     def trace_Pauli_tensor(self, alpha_list: np.ndarray, operator: np.ndarray) -> complex:
-        """
+        r"""
         (Conversion of a given operator acting on the Hilbert space to a vector of the OTSS, see Eq. (18) of the paper - Step 2)
         This function is a wrapper for the trace_Pauli_tensor_fast function, which is optimized with Numba. See documentation of the trace_Pauli_tensor_fast function for details.
         """ 
         return trace_Pauli_tensor_fast(alpha_list, operator, Paulis)
 
     def O_N(self, basis: np.ndarray, alpha_list: list[np.ndarray], operator: np.ndarray) -> np.ndarray:
-        """
+        r"""
         (Conversion of a given operator acting on the Hilbert space to a vector of the OTSS, see Eq. (18) of the paper - Step 3)
         Calculates the components O_N of an operator in the OTSS basis as given by the formula in Eq. (18) of the paper. 
 
@@ -390,7 +390,7 @@ class OpGrowthHilbert():
         return OTSS_component
 
     def Heisenberg_evolution(self, t: float) -> np.ndarray:
-        """
+        r"""
         Compute the time evolution of an operator in the Heisenberg picture.
 
         Parameters
@@ -419,7 +419,7 @@ class OpGrowthHilbert():
         return Ot
 
     def operator_growth_Hilbert(self, dt: float, t: float) -> tuple:
-        """
+        r"""
         Computes the operator growth (Pauli weight of the operator) in the Hilbert space representation, see Eq. (50) of the paper. The operator is evolved in the Hilbert space.
 
         Parameters

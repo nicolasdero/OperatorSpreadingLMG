@@ -283,7 +283,7 @@ def Jacobian_J_operator_njit(J: float, X: np.ndarray) -> np.ndarray:
 
 @njit
 def MGS(A: np.ndarray) -> tuple:
-    """
+    r"""
     njit-comptabible Gram-Schmidt method for a given collection of real-valued matrices that orthogonalizes the columns of each matrix in the collection.
     
     Parameters
@@ -323,7 +323,7 @@ def MGS(A: np.ndarray) -> tuple:
 class OpGrowthClassical:
 
     def __init__(self, h: float, J: float):
-        """
+        r"""
         Constructor for the OpGrowthClassical class, which analyses the classical limit of the state and operator dynamics.
         Note 1: The classical limit of operator dynamics is not presented in the paper, but will be presented in a future work.
         Note 2: For the stroboscopic case, we shall take \tau = 1 throughout the analysis, see OpGrowthOTSS.py for more details.
@@ -439,7 +439,7 @@ class OpGrowthClassical:
         return stroboscopic_map
 
     def Jacobian_state(self, X: np.ndarray) -> np.ndarray:
-        """
+        r"""
         Wrapper function for the Jacobian of the classical state map.
         """
         return Jacobian_state_njit(self.h, self.J, X)
@@ -665,13 +665,13 @@ class OpGrowthClassical:
         return stroboscopic_map
 
     def Jacobian_h_operator(self, X: np.ndarray) -> np.ndarray:
-        """
+        r"""
         Wrapper function for the Jacobian of the h-part of the classical operator map.
         """
         return Jacobian_h_operator_njit(self.h, X)
 
     def Jacobian_J_operator(self, X: np.ndarray) -> np.ndarray:
-        """
+        r"""
         Wrapper function for the Jacobian of the J-part of the classical operator map.
         """
         return Jacobian_J_operator_njit(self.J, X)

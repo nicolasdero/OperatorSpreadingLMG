@@ -4,6 +4,8 @@ import numpy as np
 import scipy.sparse.linalg as la
 from scipy.sparse import csr_matrix
 from scipy.special import factorial
+from scipy.linalg import expm, schur
+from scipy.sparse.csgraph import connected_components
 from math import comb
 from numba import njit, types
 from numba.typed import Dict
@@ -15,7 +17,7 @@ from quspin.operators import hamiltonian, exp_op
 
 @njit
 def Hamiltonian_sparse_construction_Z(N: int, h: float, basis: np.ndarray, lookup: Dict) -> tuple:
-    """
+    r"""
     Constructs the data required to build the sparse matrix representation of the Z part of the super-Hamiltonian in the OTSS space, i.e. the part proportional to h. The super-Hamiltonian is defined in Eq. (24) of the paper.
 
     Parameters
@@ -92,7 +94,7 @@ def Hamiltonian_sparse_construction_Z(N: int, h: float, basis: np.ndarray, looku
 
 @njit
 def Hamiltonian_sparse_construction_XX(N: int, J: float, basis: np.ndarray, lookup: Dict) -> tuple:
-    """
+    r"""
     Constructs the data required to build the sparse matrix representation of the XX part of the super-Hamiltonian in the OTSS space, i.e. the part proportional to J. The super-Hamiltonian is defined in Eq. (24) of the paper.
 
     Parameters
@@ -188,7 +190,7 @@ def Hamiltonian_sparse_construction_XX(N: int, J: float, basis: np.ndarray, look
     return rows, cols, data
 
 def stroboscopic_evolution_vector(D: int, idx: int, H_Z: csr_matrix, H_XX: csr_matrix) -> np.ndarray:
-    """
+    r"""
     Function for computing the stroboscopic non-integrable evolution of a basis vector in the OTSS space over one time step. This function is called in parallel by the RP_spectrum method of the class OpGrowthOTSS, see below.
 
     Parameters
@@ -221,12 +223,12 @@ def stroboscopic_evolution_vector(D: int, idx: int, H_Z: csr_matrix, H_XX: csr_m
     return vector
 
 class OpGrowthOTSS():
-    """
+    r"""
     Note: This class is specific to the LMG super-Hamiltonian as in Eq. (24), in contrast to the OpGrowthHilbert class, which remains general as long as the Hamiltonian does not contain more than 3-body interactions. In principle, using the material of the paper, this class could be generalized to any super-Hamiltonian corresponding to a Hamiltonian with at most two-body interactions.
     """
 
     def __init__(self, N: int, h: float, J: float, initial_operator: list[list], basis_type: str = "QS"):
-        """
+        r"""
         Constructor for the OpGrowthOTSS class, which computes the operator growth in the OTSS space representation. 
         
         Parameters
@@ -404,7 +406,7 @@ class OpGrowthOTSS():
             raise TypeError("The parity property is only available for the explicit basis type.")
 
     def OTSS_basis_explicit(self) -> np.ndarray:
-        """
+        r"""
         Explicit construction of the basis of the OTSS space of dimension D.
 
         Returns
@@ -439,7 +441,7 @@ class OpGrowthOTSS():
         return basis[::-1]
 
     def OTSS_basis_QS(self) -> boson_basis_1d:
-        """"
+        r""""
         QuSpin construction of the basis of the OTSS space of dimension D. Note that the basis is ordered differently than the explicit basis, but it contains exactly the same states.
 
         Returns
@@ -458,7 +460,7 @@ class OpGrowthOTSS():
         return basis
 
     def Hamiltonian_explicit(self, blocks: bool = False) -> tuple:
-        """
+        r"""
         Constructs the sparse matrix representation of the super-Hamiltonian in the OTSS space using the explicit basis and the data provided by the Hamiltonian_sparse_construction function.
         If blocks is set to True, the method returns the even and odd parity blocks of the super-Hamiltonian. In addition, the corresponding parity masks are also stored internally for subsequent use by the class methods.
 
@@ -506,7 +508,7 @@ class OpGrowthOTSS():
         return H_Z, H_XX
 
     def Hamiltonian_QS(self) -> hamiltonian:
-        """
+        r"""
         Constructs the sparse matrix representation of the super-Hamiltonian in the OTSS space using the QuSpin basis and the hamiltonian function from QuSpin.
 
         Returns
@@ -533,7 +535,7 @@ class OpGrowthOTSS():
         return H_QS
 
     def support_super_operator_QS(self) -> hamiltonian:
-        """
+        r"""
         Constructs the support super-operator in the OTSS space using the QuSpin basis and the hamiltonian function from QuSpin.
 
         Returns
@@ -555,7 +557,7 @@ class OpGrowthOTSS():
         return C_QS
 
     def operator_growth_OTSS(self, dt, t, blocks: bool = False) -> tuple:
-        """
+        r"""
         Computes the operator growth (average Pauli weight of the operator) in the OTSS representation using the explicit basis, see Eq. (50) of the paper, in the integrable regime. The operator growth can also be computed in the even or odd parity sector, depending on the parity of the initial condition, if blocks = True.
         Note: The method is named operator_growth_OTSS rather than operator_growth_OTSS_explicit for consistency with the subsequent methods below (operator_growth_OTSS_stroboscopic, Pauli_weight_statistics_OTSS and Pauli_weight_statistics_OTSS_stroboscopic), which are also defined in the explicit basis.
         
@@ -626,7 +628,7 @@ class OpGrowthOTSS():
         return time, op_support
 
     def operator_growth_OTSS_QS(self, dt: float, t: float) -> tuple:
-        """
+        r"""
         Computes the operator growth (average Pauli weight of the operator) in the OTSS representation using the QuSpin basis, see Eq. (50) of the paper, in the integrable regime.
         Recall that the QuSpin basis is ordered differently than the explicit basis, but it contains exactly the same states.
 
@@ -673,7 +675,7 @@ class OpGrowthOTSS():
     def operator_growth_OTSS_stroboscopic(self, n_steps: int, blocks: bool = False) -> np.ndarray:
         r"""
         Computes the operator growth (average Pauli weight of the operator) in the OTSS representation using the explicit basis, see Eq. (50) of the paper, in the stroboscopic non-integrable regime. The operator growth can also be computed in the even or odd parity sector, depending on the parity of the initial condition, if blocks = True.
-        Note: The Floquet super-operator is defined in Eq. (25) of the paper, and we shall take \tau = 1 in the following. Other value of \tau can be easily implemented by rescaling the parameters h and J.
+        Note: The Floquet super-operator is defined in Eq. (25) of the paper, and we shall take \tau = 1 in the following (and throughout the script). Other value of \tau can be easily implemented by rescaling the parameters h and J.
 
         Parameters
         ----------
@@ -747,7 +749,7 @@ class OpGrowthOTSS():
         return op_support
 
     def Pauli_weight_statistics_OTSS(self, dt: float, t: float, blocks: bool = False) -> tuple:
-        """
+        r"""
         Computes the Pauli weight full counting statistics in the OTSS representation, see Eq. (49) of the paper, in the integrable regime. The Pauli weight full counting statistics can also be computed in the even or odd parity sector, depending on the parity of the initial condition, if blocks = True.
         Note: Given the Pauli weight full counting statistics, the moments can easily be computed, and the average Pauli weight is the first moment of the distribution (see operator_growth_OTSS_explicit and operator_growth_OTSS_QS methods above). We don't add a function to compute the moments, as it is trivial to do so given the full distribution.
 
@@ -849,7 +851,7 @@ class OpGrowthOTSS():
         return time, probability_tl
 
     def Pauli_weight_statistics_OTSS_stroboscopic(self, n_steps: int, blocks: bool = False) -> np.ndarray:
-        """
+        r"""
         Computes the Pauli weight full counting statistics in the OTSS representation, see Eq. (49) of the paper, in the stroboscopic non-integrable regime. The Pauli weight full counting statistics can also be computed in the even or odd parity sector, depending on the parity of the initial condition, if blocks = True.
         Note: Same as in the Pauli_weight_statistics_OTSS method.
 
@@ -951,7 +953,7 @@ class OpGrowthOTSS():
         return probability_tl
 
     def RP_spectrum(self, r_max: int) -> list:
-        """
+        r"""
         Computes the RP spectrum of the truncated Floquet super-operator in the OTSS representation, defined in Eq. (55) of the paper, for increasing values of r = 2, 3, ..., r_max. Here, r denotes the weight of a Pauli string.
 
         Parameters
@@ -1064,7 +1066,7 @@ class OpGrowthOTSS():
         return N_op_array, S2_op_array, E_op_array, S3P_op_array, S3M_op_array
 
     def multiplicity(self, S: float, N_other: int | None = None) -> int:
-        """
+        r"""
         Computes the multiplicity of a spin-S irreducible representation of SU(2) contained in the sector with quantum number S, see Eq. (11) of the paper.
 
         Parameters
@@ -1103,7 +1105,7 @@ class OpGrowthOTSS():
         return m
 
     def formulas_spin_probability(self) -> tuple:
-        """
+        r"""
         Returns the probability distribution of operators in spin-S sectors (see Eq. (39) in the paper) for the following classes of operators:
 
             - X, Y and Z (Eq. (40a))
@@ -1160,7 +1162,7 @@ class OpGrowthOTSS():
         return analytical_class_I, analytical_class_II, numerical_class_III, numerical_class_IV
 
     def approximation(self, list_operator: list) -> np.ndarray:
-        """
+        r"""
         Computes the approximation of the probability distribution of operators in spin-S sectors for a given operator (encoded as a list) using the Hermite-polynomial representation of the |N>> states. The approximation is valid for even N.
         The operator is encoded by the list or array [N1, N2, N3] with N0 = N - N1 - N2 - N3.
 
@@ -1195,7 +1197,7 @@ class OpGrowthOTSS():
         list_operator = np.array(list_operator, dtype = np.int64)
 
         def chi(n, X):
-            """
+            r"""
             Constructs the Hermite polynomial of order n evaluated at the matrix X using the Hermite polynomial definition.
             Note: The convention for the Hermite polynomials neither corresponds to the physicist's nor the probabilist's Hermite polynomial. The convention is defined in the paper https://doi.org/10.1103/PhysRevB.108.054301.
 
@@ -1463,105 +1465,245 @@ class OpGrowthOTSS():
 
         return eigenvectors
 
-    def ITA_Pauli_weight_statistics_OTSS(self, epsilon: float) -> np.ndarray:
-        """
-        Numerical implementation of the infinite-time average of the Pauli weight full counting statistics, see Eq. (J15) of the paper. The formula is evaluated using the eigenoperators of the super-Hamiltonian in the even or odd parity sector, depending on the block parameter (if any) determined by the parity of the initial condition.
+    def Pauli_weight_statistics_OTSS_LTA(self, initial_operator_idx: list) -> tuple:
+        r"""
+        Computes the conserved and non-conserved part of the long-time-averaged (LTA) Pauli-weight full counting statistics, see Eq. (67) of the paper, for time-independent (Hamiltonian) dynamics 
+        for a list of initial operators specified by their indices in the basis. The formula is evaluated using the eigenoperators of the super-Hamiltonian in the even or odd parity sector.  Since 
+        the eigenoperators do not depend on the initial operator, they are computed once and for all and used for all initial operators.
+
+        Note 1: It is assumed that all the initial operators in initial_operator_idx have the same parity, either even or odd. If they do not, a ValueError is raised.
+        Note 2: The object on which this method is called must have the same parity as the list of initial operators, otherwise a ValueError is raised.
 
         Parameters
         ----------
-        epsilon: float
-            Threshold for identifying zero eigenvalues of the super-Hamiltonian in the even sector (or when the parity is mixed). Eigenvalues with absolute value less than epsilon are considered to be zero.
+        initial_operator_idx: list of int
+            List of indices of the initial operators for which the long-time-averaged Pauli-weight full counting statistics is computed. Each index corresponds to a basis element in the explicit basis.
 
         Returns
         -------
-        transit_l: np.ndarray (of shape (N + 1,))
-            Infinite-time average of the Pauli weight full counting statistics. Each element corresponds to a Pauli weight.
+        probability_non_cons: np.ndarray (of shape (len(initial_operator_idx), N + 1))
+            Array containing the non-conserved part of the long-time-averaged Pauli-weight full counting statistics for each initial operator. Each row corresponds to an initial operator, and each column corresponds to a Pauli weight.
+
+        probability_cons: np.ndarray (of shape (len(initial_operator_idx), N + 1))
+            Array containing the conserved part of the long-time-averaged Pauli-weight full counting statistics for each initial operator. Each row corresponds to an initial operator, and each column corresponds to a Pauli weight.
+            Is strictly zero for odd parity operators.
 
         Example
         -------
-        >>> model_OTSS = OpGrowthOTSS(2, 1, 1, [[2, 1], [3, 1]], basis_type = "explicit")
-        >>> model_OTSS.ITA_Pauli_weight_statistics_OTSS(epsilon = 1e-10)
-        array([0., 0.3125, 0.6875])
+        >>> model_OTSS = OpGrowthOTSS(10, 1, 1, [[1, 1]], basis_type = "explicit")
+        >>> initial_operator_odd = [1, 2, 6]
+        >>> model_OTSS.Pauli_weight_statistics_OTSS_LTA(initial_operator_odd)
+        (array([[0., 0.07747496, 0.00513901, 0.07865235, 0.01366074, 0.08326806, 0.03212485, 0.09589105, 0.07945768, 0.16471359, 0.36961772],
+                [0., 0.03574644, 0.03268393, 0.05346962, 0.0436854, 0.07603719, 0.05966436, 0.11217045, 0.10117334, 0.22257631, 0.26279296],
+                [0., 0.02008058, 0.03636903, 0.04850068, 0.04772397, 0.07413912, 0.06362156, 0.11972251, 0.11223957, 0.23755712, 0.24004587]]),
+         array([[0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.],
+                [0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.],
+                [0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.]]))
         """
         if self.basis_type == "QS":
-            raise ValueError("The ITA_Pauli_weight_statistics_OTSS method is only applicable for the explicit basis type.")
-        if self.N % 2 == 1:
-            raise ValueError("The ITA_Pauli_weight_statistics_OTSS method is only applicable for even N.")
+            raise ValueError("The Pauli_weight_statistics_OTSS_LTA method is only applicable for the explicit basis type.")
+        
+        parity_list = np.sum(self.basis[:, 1 : 3], axis = 1) # Compute the parity of each basis as the method Hamiltonian_explicit() where it is usually constructed is not called here.
+        mask_even = parity_list % 2 == 0
+        mask_odd = parity_list % 2 == 1
+        self._mask_even = mask_even
+        self._mask_odd = mask_odd
 
-        if self._basis_indexed is None:
-            self._basis_indexed = np.sum(self.basis[:, 1:], axis = 1)
-        eigenoperators = self.eigenoperators(epsilon)
+        objects_array = [OpGrowthOTSS(self.N, self.h, self.J, [[idx, 1]], basis_type="explicit") for idx in initial_operator_idx]
+        parity_array = np.array([obj.parity for obj in objects_array], dtype = str)
+        if not np.all(parity_array == parity_array[0]):
+            raise ValueError("All initial operators must have the same parity, either 'even' or 'odd'.")
+        if parity_array[0] == "mixed":
+            raise ValueError("Mixed parity is not handled here.")
+        if np.all(parity_array == "even"):
+            local_parity = "even"
+        else:
+            local_parity = "odd"
 
-        if self.parity == "odd":
-            basis_odd_indexed = self.basis_indexed[self.mask_odd]
-            initial_vector_odd = self.initial_vector[self.mask_odd]
+        if self.parity != local_parity:
+            raise ValueError(f"The parity of the initial operators ({local_parity}) does not match the parity of the model ({self.parity}).")
 
-            transit_l = np.zeros(self.N + 1)
-            norm = np.vdot(initial_vector_odd, initial_vector_odd).real
+        mask = mask_even if local_parity == "even" else mask_odd
+        E_list = self.eigenoperators(epsilon = 1e-10)
+        if E_list.shape[0] != np.count_nonzero(mask):
+            raise ValueError("The eigenoperators do not match the size of the selected parity sector.")
+        n_zero = (self.N + 2) ** 2 // 4 if local_parity == "even" else 0
+        E_abs2 = np.abs(E_list[:, n_zero:]) ** 2
 
-            for l in range(self.N + 1):
-                mask_l = (basis_odd_indexed == l)
-                total = 0.0
+        w_idx = np.sum(self.basis[mask, 1:], axis = 1) # w_idx and G do not depend on the initial operator, so they are computed once and for all.
+        G = np.zeros((len(self.initial_vector[mask]), self.N + 1))
+        G[np.arange(len(w_idx)), w_idx] = 1
 
-                for v in eigenoperators.T:
-                    overlap = np.vdot(v, initial_vector_odd)
-                    total += np.abs(overlap) ** 2 * np.sum(np.abs(v[mask_l]) ** 2)
-                transit_l[l] = total / norm
+        probability_non_cons = np.zeros((len(objects_array), self.N + 1))
+        probability_cons = np.zeros((len(objects_array), self.N + 1))
 
-        if self.parity == "even":
-            basis_even_indexed = self.basis_indexed[self.mask_even]
-            initial_vector_even = self.initial_vector[self.mask_even]
+        for i, obj in enumerate(objects_array):
+            O = obj.initial_vector[mask]
+            O = O / np.linalg.norm(O)
 
-            transit_l = np.zeros(self.N + 1)
-            norm = np.vdot(initial_vector_even, initial_vector_even).real
-            n_zero = int((self.N + 2) ** 2 / 4)
+            c = E_list.conj().T @ O 
 
-            zero_eigenoperators = eigenoperators.T[:n_zero]
-            nonzero_eigenoperators = eigenoperators.T[n_zero:]
+            probability_non_cons[i] = (E_abs2 @ np.abs(c[n_zero:]) ** 2) @ G
+            probability_cons[i] = np.abs(E_list[:, :n_zero] @ c[:n_zero]) ** 2 @ G
 
-            for l in range(self.N + 1):
-                mask_l = (basis_even_indexed == l)
-                total = 0.0
+            if not np.isclose(np.sum(probability_non_cons[i] + probability_cons[i]), 1):
+                raise ValueError("The probabilities do not sum to 1. Check the initial operator and the eigenoperators.")
 
-                for v in zero_eigenoperators: # Zero-energy block: retain all coherences
-                    overlap = np.vdot(v, initial_vector_even)
+        return probability_non_cons, probability_cons
 
-                    for vp in zero_eigenoperators:
-                        overlap_p = np.vdot(vp, initial_vector_even)
-                        total += (overlap * np.conj(overlap_p) * np.sum(np.conj(v[mask_l]) * vp[mask_l]))
+    def Pauli_weight_statistics_OTSS_stroboscopic_LTA(self, initial_operator_idx: list) -> tuple:
+        """
+        Computes the conserved and non-conserved part of the long-time-averaged (LTA) Pauli-weight full counting statistics, see Eq. (67) of the paper, for the non-integrable (kicked) dynamics for a list of initial operators specified by their indices in the basis. 
+        The formula is evaluated using the eigenoperators of the Floquet super-operator obtained using an efficient exponentiation and Schur decomposition in the even or odd parity sector. 
+        Since the eigenoperators do not depend on the initial operator, they are computed once and for all and used for all initial operators.
 
-                for v in nonzero_eigenoperators: # Nonzero energies: only diagonal terms survive
-                    overlap = np.vdot(v, initial_vector_even)
-                    total += (np.abs(overlap) ** 2 * np.sum(np.abs(v[mask_l]) ** 2))
-                transit_l[l] = total.real / norm
+        The notes of the method Pauli_weight_statistics_OTSS_LTA apply here as well.
 
-        if self.parity == "mixed":
-            basis_indexed = self.basis_indexed
+        Parameters
+        ----------
+        initial_operator_idx: list of int
+            List of indices of the initial operators for which the long-time-averaged Pauli-weight full counting statistics is computed. Each index corresponds to a basis element in the explicit basis.
 
-            transit_l = np.zeros(self.N + 1)
-            norm = np.vdot(self.initial_vector, self.initial_vector).real
-            n_zero = int((self.N + 2) ** 2 / 4)
+        Returns
+        -------
+        probability_non_cons: np.ndarray (of shape (len(initial_operator_idx), N + 1))
+            Array containing the non-conserved part of the long-time-averaged Pauli-weight full counting statistics for each initial operator. Each row corresponds to an initial operator, and each column corresponds to a Pauli weight.
 
-            zero_eigenoperators = eigenoperators.T[:n_zero]
-            nonzero_eigenoperators = eigenoperators.T[n_zero:]
+        probability_cons: np.ndarray (of shape (len(initial_operator_idx), N + 1))
+            Array containing the conserved part of the long-time-averaged Pauli-weight full counting statistics for each initial operator. Each row corresponds to an initial operator, and each column corresponds to a Pauli weight.
+            Is strictly zero for odd parity operators.
+        
+        Example
+        -------
+        >>> model_OTSS = OpGrowthOTSS(10, 1, 1, [[1, 1]], basis_type = "explicit")
+        >>> initial_operator_odd = [1, 2, 6]
+        >>> model_OTSS.Pauli_weight_statistics_OTSS_stroboscopic_LTA(initial_operator_odd)
+        (array([[0., 0.04345464, 0.02080699, 0.05354025, 0.04024886, 0.07537502, 0.0652859 , 0.11293181, 0.10699572, 0.21469827, 0.26666254],
+               [0., 0.04345464, 0.02080699, 0.05354025, 0.04024886, 0.07537502, 0.0652859 , 0.11293181, 0.10699572, 0.21469827, 0.26666254],
+               [0., 0.04345464, 0.02080699, 0.05354025, 0.04024886, 0.07537502, 0.0652859 , 0.11293181, 0.10699572, 0.21469827, 0.26666254]]),
+         array([[0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.], 
+                [0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.], 
+                [0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.]]))
+        """
+        if self.basis_type == "QS":
+            raise ValueError("The Pauli_weight_statistics_OTSS_stroboscopic_LTA method is only applicable for the explicit basis type.")
+        
+        parity_list = np.sum(self.basis[:, 1 : 3], axis = 1) # Compute the parity of each basis as the method Hamiltonian_explicit() where it is usually constructed is not called here.
+        mask_even = parity_list % 2 == 0
+        mask_odd = parity_list % 2 == 1
+        self._mask_even = mask_even
+        self._mask_odd = mask_odd
 
-            for l in range(self.N + 1):
-                mask_l = (basis_indexed == l)
-                total = 0.0
+        objects_array = [OpGrowthOTSS(self.N, self.h, self.J, [[idx, 1]], basis_type = "explicit") for idx in initial_operator_idx]
+        parity_array = np.array([obj.parity for obj in objects_array], dtype = str)
+        if not np.all(parity_array == parity_array[0]):
+            raise ValueError("All initial operators must have the same parity, either 'even' or 'odd'.")
+        if parity_array[0] == "mixed":
+            raise ValueError("Mixed parity is not handled here.")
+        if np.all(parity_array == "even"):
+            local_parity = "even"
+        else:
+            local_parity = "odd"
 
-                for v in zero_eigenoperators: # Zero-energy block: retain all coherences
-                    overlap = np.vdot(v, self.initial_vector)
+        if self.parity != local_parity:
+            raise ValueError(f"The parity of the initial operators ({local_parity}) does not match the parity of the model ({self.parity}).")
 
-                    for vp in zero_eigenoperators:
-                        overlap_p = np.vdot(vp, self.initial_vector)
-                        total += (overlap * np.conj(overlap_p) * np.sum(np.conj(v[mask_l]) * vp[mask_l]))
+        H_Z_even, H_Z_odd, H_XX_even, H_XX_odd = self.Hamiltonian_explicit(blocks = True)
 
-                for v in nonzero_eigenoperators: # Nonzero energies: only diagonal terms survive
-                    overlap = np.vdot(v, self.initial_vector)
-                    total += (np.abs(overlap) ** 2 * np.sum(np.abs(v[mask_l]) ** 2))
-                transit_l[l] = total.real / norm
+        if local_parity == "even":
+            H_Z, H_XX = H_Z_even, H_XX_even
+            mask = self._mask_even
+        else:
+            H_Z, H_XX = H_Z_odd, H_XX_odd
+            mask = self._mask_odd
 
-        return transit_l    
+        def blockwise_expm(H):
+            r"""
+            This function computes exp(-iH) for a sparse Hermitian H, computed on its connected blocks. In our application, it takes advantage of the fact that H_Z only moves bosons between 
+            modes 1 and 2, and as such conserves N_0, N_3 and N_1 + N_2. Similarly, H_XX conserves N_0 + N_1 and N_2 + N_3. In other words, this function uses the fact that H never connects
+            certain groups of basis states, finds these blocks automatically, and expm is then applied to each small dense block. 
+
+            Note: H must be exactly sparse; spurious tiny nonzero entries would merge blocks and reduce the efficiency (the result remains correct).
+
+            Parameters
+            ----------
+            H: scipy.sparse.csr_matrix
+                Sparse Hermitian matrix representing the Hamiltonian (e.g., a parity block of the super-operator generating one step of the Floquet evolution).
+
+            Returns
+            -------
+            E: scipy.sparse.csr_matrix
+                Sparse matrix representing exp(-iH).
+
+            blocks: list of tuples
+                List of tuples, where each tuple contains the indices of the basis states in a block and the corresponding dense matrix exp(-iH_block) for that block.
+
+            Example
+            -------
+            >>> model_OTSS = OpGrowthOTSS(2, 1, 1, [[2, 1]], basis_type = "explicit")
+            >>> H_Z_even, H_Z_odd, H_XX_even, H_XX_odd = model_OTSS.Hamiltonian_explicit(blocks = True)
+            >>> blockwise_expm(H_Z_even)
+            (<Compressed Sparse Row sparse matrix of dtype 'complex128' with 12 stored elements and shape (6, 6)>,
+             [(array([0]), array([[1.+0.j]])), 
+              (array([1]), array([[1.+0.j]])),
+              (array([2, 3, 4]), array([[ 0.17317819+0.j,  0.53514018+0.j,  0.82682181+0.j], [-0.53514018+0.j, -0.65364362+0.j,  0.53514018+0.j], [ 0.82682181+0.j, -0.53514018-0.j,  0.17317819+0.j]])),
+              (array([5]), array([[1.+0.j]]))])
+            """
+            n_comp, labels = connected_components(abs(H), directed = False) # Treats H as a graph: basis states are nodes, and nonzero entries H_{ij} are edges.
+            rows, cols, vals, blocks = [], [], [], []
+
+            for k in range(n_comp):
+                idx = np.where(labels == k)[0] # Indices of the basis states in block k.
+                Ek = expm(-1j * H[idx][:, idx].toarray())
+
+                r, cc = np.meshgrid(idx, idx, indexing = "ij") # Record where the entries of E_k go in the full matrix.
+                rows.append(r.ravel()) 
+                cols.append(cc.ravel())
+                vals.append(Ek.ravel())
+                blocks.append((idx, Ek))
+
+            E = csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape = H.shape) # Assemble the full sparse matrix.
+
+            return E, blocks
+
+        _, blocks_Z = blockwise_expm(H_Z)
+        E_XX, _ = blockwise_expm(H_XX)
+        E_XX = E_XX.tocsc() # Convert to csc format for efficient column slicing.
+        F = np.empty(H_XX.shape, dtype = np.complex128) # F = E_XX @ E_Z, filled column block by column block (E_Z maps each block onto itself).
+        for idx, Ek in blocks_Z:
+            F[:, idx] = E_XX[:, idx] @ Ek # We make use of the fact that E_Z is block diagonal, so we can multiply each block separately.
+        del E_XX, blocks_Z # Frees memory before the expensive Schur decomposition of F.
+
+        T, V = schur(F, output = "complex", overwrite_a = True) # Schur decomposition of F, T is upper triangular and V is unitary. The eigenvalues of F are on the diagonal of T.
+        del F
+        lam = np.diag(T).copy()
+        del T
+
+        is_one = np.abs(lam - 1) < 1e-10
+        if np.sum(is_one) != ((self.N + 2) ** 2 // 4 if local_parity == "even" else 0):
+            raise ValueError("The number of lambda = 1 eigenvalues does not match the expected value. Check the Floquet super-operator and the parity sector.")
+        V_abs2 = np.abs(V[:, ~ is_one]) ** 2 
+
+        w_idx = np.sum(self.basis[mask, 1:], axis = 1) # w_idx and G do not depend on the initial operator, so they are computed once and for all.
+        G = np.zeros((len(self.initial_vector[mask]), self.N + 1))
+        G[np.arange(len(w_idx)), w_idx] = 1
+
+        probability_non_cons = np.zeros((len(objects_array), self.N + 1))
+        probability_cons = np.zeros((len(objects_array), self.N + 1))
+
+        for i, obj in enumerate(objects_array):
+            O = obj.initial_vector[mask]
+            O = O / np.linalg.norm(O)
+
+            c = V.conj().T @ O  
+
+            probability_non_cons[i] = (V_abs2 @ np.abs(c[~ is_one]) ** 2) @ G
+            probability_cons[i] = np.abs(V[:, is_one] @ c[is_one]) ** 2 @ G
+
+            if not np.isclose(np.sum(probability_non_cons[i] + probability_cons[i]), 1):
+                raise ValueError("The probabilities do not sum to 1. Check the initial operator and the eigenoperators.")
+
+        return probability_non_cons, probability_cons
 
     def __str__(self):
         str1 = f"Operator Growth in the OTSS space representation with the {self.basis_type} basis initialized with: \n"
