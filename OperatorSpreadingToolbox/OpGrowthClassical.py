@@ -1,10 +1,32 @@
+r"""
+A few notes regarding this module:
+
+1. The objective of the module is twofold: (i) to provide a set of functions to study
+   the classical state dynamics of the kicked LMG model, as explained in Sec. II.B and
+   Appendix B of the paper, and (ii) to provide a set of functions to study the
+   classical operator dynamics of the kicked LMG model. Note that the latter is not
+   discussed in the paper, and should be included in a future work (PhD thesis of N. De
+   Ro). In particular, the classical operator maps use their own conventions: their
+   parameters and Lyapunov exponents should therefore not be compared directly with
+   those of the state maps.
+2. For the state dynamics, the spin sector is fixed to S = S^*(N), see Eq. (12), and
+   directly implemented in the functions of this module.
+3. The parameter J that appears in the functions of this module is the unrescaled J
+   parameter of the LMG model, i.e., the numerator of J / sqrt(N).
+4. The parameter \tau is set to \tau = 1 throughout the analysis, see OpGrowthOTSS.py
+   for more details.
+5. For the operator dynamics, the phase space vectors are ordered as (q_0, q_1, q_2,
+   q_3, p_0, p_1, p_2, p_3).
+"""
+
 import numpy as np
 from numba import njit
 
 @njit
 def toolbox_Jacobian(J: float, phi: float, theta: float) -> tuple:
     r"""
-    Evaluates useful expressions for later computation of the Jacobian of the classical state map \Psi, (defined in Eq. (B7) of the paper).
+    Evaluates useful expressions for later computation of the Jacobian of the classical
+    state map \Phi (defined in Eq. (B6) of the paper).
 
     Parameters
     ----------
@@ -20,13 +42,18 @@ def toolbox_Jacobian(J: float, phi: float, theta: float) -> tuple:
     Returns
     -------
     f: float or numpy.ndarray
-        Rewriting of Eq. (B6) as \Phi_J(\varphi, \cos \theta) = (\text{mod}(\text{atan2}\,(f(\varphi, \theta), g(\varphi, \theta)), 2\pi), h(\varphi, \theta)).
+        Rewriting of Eq. (B5) as \Phi_J(\varphi, \cos \theta) =
+        (\text{mod}(\text{atan2}\,(f(\varphi, \theta), g(\varphi, \theta)), 2\pi),
+        h(\varphi, \theta)).
     
     g: float or numpy.ndarray
-        Rewriting of Eq. (B6) as \Phi_J(\varphi, \cos \theta) = (\text{mod}(\text{atan2}\,(f(\varphi, \theta), g(\varphi, \theta)), 2\pi), h(\varphi, \theta)).
+        Rewriting of Eq. (B5) as \Phi_J(\varphi, \cos \theta) =
+        (\text{mod}(\text{atan2}\,(f(\varphi, \theta), g(\varphi, \theta)), 2\pi),
+        h(\varphi, \theta)).
 
     denominator: float or numpy.ndarray
-        Defined as f(\varphi, \theta)^2 + g(\varphi, \theta)^2, used in the computation of the Jacobian.
+        Defined as f(\varphi, \theta)^2 + g(\varphi, \theta)^2, used in the computation
+        of the Jacobian.
 
     df_dphi: float or numpy.ndarray
         Partial derivative of f with respect to phi.
@@ -51,15 +78,15 @@ def toolbox_Jacobian(J: float, phi: float, theta: float) -> tuple:
     >>> phi = np.array([4.14821432, 1.55345432, 2.01505887])
     >>> theta = np.array([2.2370698 , 0.19884809, 2.7735017])
     >>> toolbox_Jacobian(0.3, phi, theta)
-    (array([ 0.80751288,  0.98655668, -0.53347966]),
-     array([-0.42035848,  0.00342557, -0.15465421]),
-     array([0.82877831, 0.97330583, 0.30851848]),
-     array([-1.44545405, -0.36684112,  0.34830609]),
+    (array([-0.014961, 0.2039367, 0.58305303]),
+     array([-0.42035848, 0.00342557, -0.15465421]),
+     array([0.17692509, 0.04160191, 0.36386876]),
+     array([-1.44545405, -0.36684112, 0.34830609]),
      array([ 0.66430389, -0.19751055, -0.32490497]),
-     array([-0.28396216,  0.07710995,  0.31762251]),
-     array([ 0.35450455,  1.01069876, -1.31320952]),
+     array([-0.28396216, 0.07710995, 0.31762251]),
+     array([ 0.35450455, 1.01069876, -1.31320952]),
      array([0.33048855, 0.01699943, 0.40100293]),
-     array([-0.15897474, -0.2106041 , -1.03775079]))
+     array([-0.15897474, -0.2106041, -1.03775079]))
     """
     R = np.sqrt(2 / np.pi)
     omega_x = 8 * J * R * np.cos(phi) * np.sin(theta)
@@ -79,8 +106,9 @@ def toolbox_Jacobian(J: float, phi: float, theta: float) -> tuple:
 @njit
 def Jacobian_state_njit(h: float, J: float, X: np.ndarray) -> np.ndarray:
     r"""
-    Computes the Jacobian of the classical state map \Psi, defined in Eq. (B7) of the paper.
-    Note: The Jacobian is singular at the poles (cos(theta) = ±1), where the azimuthal angle phi is not well defined.
+    Computes the Jacobian of the classical state map \Phi, defined in Eq. (B6) of the
+    paper. Note: The Jacobian is singular at the poles (cos(theta) = ±1), where the
+    azimuthal angle phi is not well defined.
 
     Parameters
     ----------
@@ -91,12 +119,13 @@ def Jacobian_state_njit(h: float, J: float, X: np.ndarray) -> np.ndarray:
         The J parameter of the LMG model.
 
     X: numpy.ndarray of shape (n, 2)
-        State vectors in spherical coordinates (\phi, \cos \theta) for which the Jacobian is computed.
+        State vectors in spherical coordinates (\phi, \cos \theta) for which the
+        Jacobian is computed.
 
     Returns
     -------
     jac: numpy.ndarray of shape (n, 2, 2)
-        Jacobian of the classical state map \Psi for each state vector in X.
+        Jacobian of the classical state map \Phi for each state vector in X.
 
     Example
     -------
@@ -113,7 +142,7 @@ def Jacobian_state_njit(h: float, J: float, X: np.ndarray) -> np.ndarray:
     """
     R = np.sqrt(2 / np.pi)
     n = X.shape[0]
-    jac = np.zeros((n, 2, 2), dtype = X.dtype)
+    jac = np.zeros((n, 2, 2), dtype = np.float64)
 
     for i in range(n):
         phi, c = X[i]
@@ -160,7 +189,7 @@ def Jacobian_h_operator_njit(h: float, X: np.ndarray) -> np.ndarray:
             [ 0.        ,  0.        ,  0.        ,  0.        ,  0.        ,  0.        ,  0.        ,  1.        ]]])
     """
     n = X.shape[0]
-    jac = np.zeros((n, 8, 8), dtype = X.dtype)
+    jac = np.zeros((n, 8, 8), dtype = np.float64)
 
     c = np.cos(4 * h)
     s = np.sin(4 * h)
@@ -212,7 +241,7 @@ def Jacobian_J_operator_njit(J: float, X: np.ndarray) -> np.ndarray:
             [ 2.03782891,  0.59637122,  0.        ,  0.        , -1.63327507, -0.01680813,  0.90724544,  0.42060160]]])
     """
     n = X.shape[0]
-    jac = np.zeros((n, 8, 8), dtype = X.dtype)
+    jac = np.zeros((n, 8, 8), dtype = np.float64)
 
     r1 = X[:, 2] * X[:, 7] - X[:, 3] * X[:, 6]
     s1 = X[:, 0] * X[:, 1] + X[:, 4] * X[:, 5]
@@ -284,7 +313,9 @@ def Jacobian_J_operator_njit(J: float, X: np.ndarray) -> np.ndarray:
 @njit
 def MGS(A: np.ndarray) -> tuple:
     r"""
-    njit-comptabible Gram-Schmidt method for a given collection of real-valued matrices that orthogonalizes the columns of each matrix in the collection.
+    njit-compatible modified Gram-Schmidt (MGS) method for a given collection of
+    real-valued matrices that orthogonalizes the columns of each matrix in the
+    collection. The function modifies the input matrices.
     
     Parameters
     ----------
@@ -294,10 +325,23 @@ def MGS(A: np.ndarray) -> tuple:
     Returns
     -------
     A: numpy.ndarray of shape (n_mat, n, n)
-        Orthogonalized columns (not normalized)
+        Orthogonalized columns (not normalized).
 
     norm_vec: numpy.ndarray of shape (n_mat, n)
-        Norms of the vectors during orthogonalization
+        Norms of the vectors during orthogonalization.
+
+    Example
+    -------
+    >>> A = np.array([[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 10.0]], [[9.0, 8.0, 7.0], [6.0, 5.0, 4.0], [3.0, 2.0, 2.0]]])
+    >>> MGS(A)
+    (array([[[ 1., 0.81818182, 0.16666667],
+             [ 4., 0.27272727, -0.33333333],
+             [ 7, -0.27272727, 0.16666667]],
+            [[ 9., 0.28571429, 0.16666667],
+             [ 6., -0.14285714, -0.33333333],
+             [ 3., -0.57142857, 0.16666667]]]),
+     array([[ 8.1240384, 0.90453403, 0.40824829],
+            [11.22497216, 0.65465367, 0.40824829]]))
     """
     n_mat, n, _ = A.shape
     norm_vec = np.zeros((n_mat, n), dtype = A.dtype)
@@ -324,9 +368,8 @@ class OpGrowthClassical:
 
     def __init__(self, h: float, J: float):
         r"""
-        Constructor for the OpGrowthClassical class, which analyses the classical limit of the state and operator dynamics.
-        Note 1: The classical limit of operator dynamics is not presented in the paper, but will be presented in a future work.
-        Note 2: For the stroboscopic case, we shall take \tau = 1 throughout the analysis, see OpGrowthOTSS.py for more details.
+        Constructor for the OpGrowthClassical class, which analyzes the classical limit
+        of the state and operator dynamics.
         
         Parameters
         ----------
@@ -352,9 +395,10 @@ class OpGrowthClassical:
     def J(self):
         return self._J
 
-    def Psi_J_state(self, phi: float | np.ndarray, c: float | np.ndarray) -> tuple:
+    def Phi_J_state(self, phi: float | np.ndarray, c: float | np.ndarray) -> tuple:
         r"""
-        Evaluates the \Psi_J map in the spherical coordinates (\phi, \cos \theta) which arises from the classical limit of state dynamics, see Eq. (B6) of the paper.
+        Evaluates the \Phi_J map in the spherical coordinates (\phi, \cos \theta) which
+        arises from the classical limit of state dynamics, see Eq. (B5) of the paper.
 
         Parameters
         ----------
@@ -367,17 +411,19 @@ class OpGrowthClassical:
         Returns
         -------
         phi_new: float or numpy.ndarray
-            The azimuthal angle in spherical coordinates after the application of the \Psi_J map.
+            The azimuthal angle in spherical coordinates after the application of the
+            \Phi_J map.
 
         c_new: float or numpy.ndarray
-            The cosine of the polar angle in spherical coordinates after the application of the \Psi_J map
+            The cosine of the polar angle in spherical coordinates after the application
+            of the \Phi_J map.
 
         Example
         -------
         >>> classical_model = OpGrowthClassical(0.7, 0.3)
         >>> phi = np.array([1.40880272, 0.61644555, 2.2962914 , 2.15295439, 3.57208601, 4.8076982 , 4.0828072 , 2.66590398, 6.20936027, 2.69023458])
         >>> c = np.array([-0.53500327,  0.07758998, -0.62919385,  0.82485049, -0.31638477, 0.06009916, -0.05298289,  0.81835896,  0.42669799, -0.97028694])
-        >>> classical_model.Psi_J_state(phi, c)
+        >>> classical_model.Phi_J_state(phi, c)
         (array([1.36943755, 0.1042375 , 2.11852955, 3.36766556, 2.75890366, 4.81037037, 3.61272448, 3.94714473, 0.44657658, 1.9893726 ]),
          array([-7.31995322e-01, -5.75334369e-01,  1.38852212e-01,  9.47767537e-01, -3.69326309e-01,  2.38863747e-01, -7.51380575e-01,  6.75306102e-01, -5.42165921e-04, -8.44430511e-01]))
         """
@@ -391,7 +437,8 @@ class OpGrowthClassical:
 
     def stroboscopic_map_state(self, n_steps: int, ic: np.ndarray) -> np.ndarray:
         r"""
-        Computes the stroboscopic map of the classical limit of state dynamics by composition of the map defined in Eq. (B7) of the paper.
+        Computes the stroboscopic map of the classical limit of state dynamics by
+        composition of the map defined in Eq. (B6) of the paper.
 
         Parameters
         ----------
@@ -399,12 +446,16 @@ class OpGrowthClassical:
             Number of steps for which the system is evolved.
 
         ic: numpy.ndarray of shape (n_ic, 2)
-            Initial conditions of the system. Each row corresponds to a state vector in spherical coordinates (\phi, \cos \theta).
+            Initial conditions of the system. Each row corresponds to a state vector in
+            spherical coordinates (\phi, \cos \theta).
 
         Returns
         -------
         stroboscopic_map: numpy.ndarray of shape (n_steps + 1, n_ic, 2)
-            Stroboscopic evolution of the system. The first index corresponds to the time step, the second index corresponds to the initial condition, and the third index corresponds to the state vector in spherical coordinates (\phi, \cos \theta).
+            Stroboscopic evolution of the system. The first index corresponds to the
+            time step, the second index corresponds to the initial condition, and the
+            third index corresponds to the state vector in spherical coordinates (\phi,
+            \cos \theta).
 
         Example
         -------
@@ -431,7 +482,7 @@ class OpGrowthClassical:
         stroboscopic_map[0, :] = ic
 
         for i in range(1, n_steps + 1):
-            phi_next, c_next = self.Psi_J_state(stroboscopic_map[i - 1, :, 0] - 2 * self.h, stroboscopic_map[i - 1, :, 1])
+            phi_next, c_next = self.Phi_J_state(stroboscopic_map[i - 1, :, 0] - 2 * self.h, stroboscopic_map[i - 1, :, 1])
             
             stroboscopic_map[i, :, 0] = phi_next
             stroboscopic_map[i, :, 1] = c_next
@@ -446,29 +497,37 @@ class OpGrowthClassical:
 
     def spectrum_Lyapunov_state(self, n_steps: int, ic_system: np.ndarray, convergence: bool = False, step_convergence: int = 10) -> np.ndarray | tuple:
         r"""
-        Computes the Lyapunov spectrum of the 2-dimensional discrete Hamitonian system of the form X_{n + 1} = \Phi(X_n) where X is the state vector and \Phi is the map associated to the classical state dynamics, see Eq. (B7) of the paper.
+        Computes the Lyapunov spectrum of the 2-dimensional discrete Hamiltonian system
+        of the form X_{n + 1} = \Phi(X_n) where X is the state vector and \Phi is the
+        map associated with the classical state dynamics, see Eq. (B6) of the paper.
 
         Parameters
         ----------
         n_steps: int
-            Number of steps for which the system is evolved to compute the Lyapunov spectrum.
+            Number of steps for which the system is evolved to compute the Lyapunov
+            spectrum.
 
         ic_system: numpy.ndarray (of shape (n_ic, 2))
-            Initial conditions. Note that the 'n_ic' state vectors should be obtained after a transient integration.
+            Initial conditions. Note that the 'n_ic' state vectors should be obtained
+            after a transient integration.
 
-        convergence: bool
-            If 'True', the function returns the convergence of the Lyapunov spectrum. If 'False', the function returns only the Lyapunov spectrum.
+        convergence: bool (optional)
+            If 'True', the function returns the convergence of the Lyapunov spectrum. If
+            'False', the function returns only the Lyapunov spectrum.
 
         step_convergence: int (optional)
-            Number of steps between successive values stored for the convergence analysis of the Lyapunov spectrum.
+            Number of steps between successive values stored for the convergence
+            analysis of the Lyapunov spectrum.
         
         Returns
         -------
         spectrum_Lya: numpy.ndarray (of shape (n_ic, 2))
-            The Lyapunov spectrum associated to the stroboscopic map.
+            The Lyapunov spectrum associated with the stroboscopic map.
 
-        spectrum_Lya_convergence: numpy.ndarray (of shape (n_ic, 2, n_steps // step_convergence))
-            If 'convergence' is 'True', this array contains the convergence of the Lyapunov spectrum.
+        spectrum_Lya_convergence: numpy.ndarray (of shape (n_ic, 2, n_steps //
+        step_convergence))
+            If 'convergence' is 'True', this array contains the convergence of the
+            Lyapunov spectrum.
         
         Example
         -------
@@ -476,10 +535,13 @@ class OpGrowthClassical:
         >>> n_steps = 10 ** 4
         >>> X0 = np.array([[0, 0], [np.pi / 2, 0], [np.pi, 0], [3 * np.pi / 2, 0]])
         >>> classical_model.spectrum_Lyapunov_state(n_steps, X0, convergence = False)
-        array([[ 2.48988102e-01, -2.48988102e-01],
-               [ 8.22384927e-05, -8.22384927e-05],
-               [ 1.89514496e-01, -1.89514496e-01],
-               [ 8.22384928e-05, -8.22384928e-05]])
+        array([[0.0114297, -0.0114297],
+               [0.00054985, -0.00054985],
+               [0.04133776, -0.04133776],
+               [0.00054985, -0.00054985]])
+
+        These values are indicative and chaotic values change with tiny rounding 
+        differences.
         """
         if not isinstance(n_steps, (int, np.integer)):
             raise TypeError("n_steps must be an integer.")
@@ -506,7 +568,7 @@ class OpGrowthClassical:
                 raise ValueError("step_convergence cannot exceed n_steps.")
 
         for i in range(n_steps):
-            phi_next, c_next = self.Psi_J_state(ic_system[:, 0] - 2 * self.h, ic_system[:, 1])
+            phi_next, c_next = self.Phi_J_state(ic_system[:, 0] - 2 * self.h, ic_system[:, 1])
             X_evolved = np.column_stack((phi_next, c_next)) 
             tangent_map = self.Jacobian_state(ic_system)
 
@@ -526,11 +588,10 @@ class OpGrowthClassical:
         
         return spectrum_Lya
 
-        # The following functions are used for the classical limit of operator dynamics, which is not presented in the paper, but will be presented in a future work as mentioned in the constructor of the class.
-
     def Psi_h_operator(self, X: np.ndarray) -> np.ndarray:
         r"""
-        Evaluates the \Psi_h map which arises as the dynamics from the h-part of the classical limit of the super-Hamiltonian. 
+        Evaluates the \Psi_h map which arises as the dynamics from the h-part of the
+        classical limit of the super-Hamiltonian. 
 
         Parameters
         ----------
@@ -555,7 +616,7 @@ class OpGrowthClassical:
                [ 0.11719779,  0.55635011,  0.14887617, -0.10860641, -0.48194396, -0.34184199,  0.12697791,  0.25550889],
                [ 0.0976242 , -0.12157541,  0.5610357 , -0.53337829, -0.67227695, -0.61883645, -0.21483645, -0.42514333]])
         """
-        mapH = np.empty_like(X)
+        mapH = np.empty(X.shape)
 
         c = np.cos(4 * self.h)
         s = np.sin(4 * self.h)
@@ -573,7 +634,8 @@ class OpGrowthClassical:
 
     def Psi_J_operator(self, X: np.ndarray) -> np.ndarray:
         r"""
-        Evaluates the \Psi_J map which arises as the dynamics from the J-part of the classical limit of the super-Hamiltonian.
+        Evaluates the \Psi_J map which arises as the dynamics from the J-part of the
+        classical limit of the super-Hamiltonian.
 
         Parameters
         ----------
@@ -600,7 +662,7 @@ class OpGrowthClassical:
                [ 0.73687254, -0.0747101 ,  0.32864465, -0.37031906,  0.3184884 , -0.41253105, -0.33347428, -0.60018448],
                [-0.09117305, -0.61760168,  0.95959022,  0.88257281, -0.07766874, 0.95990271,  0.81461823, -0.25335055]])
         """
-        mapJ = np.empty_like(X)
+        mapJ = np.empty(X.shape)
 
         r1 = X[:, 2] * X[:, 7] - X[:, 3] * X[:, 6]
         s1 = X[:, 0] * X[:, 1] + X[:, 4] * X[:, 5]
@@ -622,7 +684,8 @@ class OpGrowthClassical:
 
     def stroboscopic_map_operator(self, n_steps: int, ic: np.ndarray) -> np.ndarray:
         r"""
-        Evaluates the \Psi map which arises as the composition of the h and J discrete maps defined in the classical limit of the super-Hamiltonian.
+        Evaluates the \Psi map which arises as the composition of the h and J discrete
+        maps defined in the classical limit of the super-Hamiltonian.
 
         Parameters
         ----------
@@ -630,12 +693,15 @@ class OpGrowthClassical:
             Number of steps for which the system is evolved.
 
         ic: numpy.ndarray of shape (n_ic, 8)
-            Initial conditions of the system. Each row corresponds to a phase space vector.
+            Initial conditions of the system. Each row corresponds to a phase space
+            vector.
 
         Returns
         -------
         stroboscopic_map: numpy.ndarray of shape (n_steps + 1, n_ic, 8)
-            Stroboscopic evolution of the system. The first index corresponds to the time step, the second index corresponds to the initial condition, and the third index corresponds to the phase space vector.
+            Stroboscopic evolution of the system. The first index corresponds to the
+            time step, the second index corresponds to the initial condition, and the
+            third index corresponds to the phase space vector.
 
         Example
         -------
@@ -678,29 +744,37 @@ class OpGrowthClassical:
 
     def spectrum_Lyapunov_operator(self, n_steps: int, ic_system: np.ndarray, convergence: bool = False, step_convergence: int = 10) -> np.ndarray | tuple:
         r"""
-        Computes the Lyapunov spectrum of the 8-dimensional discrete Hamitonian system of the form X_{n + 1} = \Phi(X_n) where X is the state vector and \Phi is the map associated to the classical operator dynamics.
+        Computes the Lyapunov spectrum of the 8-dimensional discrete Hamiltonian system
+        of the form X_{n + 1} = \Psi(X_n) where X is the state vector and \Psi is the
+        map associated with the classical operator dynamics.
 
         Parameters
         ----------
         n_steps: int
-            Number of steps for which the system is evolved to compute the Lyapunov spectrum.
+            Number of steps for which the system is evolved to compute the Lyapunov
+            spectrum.
 
         ic_system: numpy.ndarray (of shape (n_ic, 8))
-            Initial conditions. Note that the 'n_ic' state vectors should be obtained after a transient integration.
+            Initial conditions. Note that the 'n_ic' state vectors should be obtained
+            after a transient integration.
 
-        convergence: bool
-            If 'True', the function returns the convergence of the Lyapunov spectrum. If 'False', the function returns only the Lyapunov spectrum.
+        convergence: bool (optional)
+            If 'True', the function returns the convergence of the Lyapunov spectrum. If
+            'False', the function returns only the Lyapunov spectrum.
 
         step_convergence: int (optional)
-            Number of steps between successive values stored for the convergence analysis of the Lyapunov spectrum.
+            Number of steps between successive values stored for the convergence
+            analysis of the Lyapunov spectrum.
         
         Returns
         -------
         spectrum_Lya: numpy.ndarray (of shape (n_ic, 8))
-            The Lyapunov spectrum associated to the stroboscopic map.
+            The Lyapunov spectrum associated with the stroboscopic map.
 
-        spectrum_Lya_convergence: numpy.ndarray (of shape (n_ic, 8, n_steps // step_convergence))
-            If 'convergence' is 'True', this array contains the convergence of the Lyapunov spectrum.
+        spectrum_Lya_convergence: numpy.ndarray (of shape (n_ic, 8, n_steps //
+        step_convergence))
+            If 'convergence' is 'True', this array contains the convergence of the
+            Lyapunov spectrum.
         
         Example
         -------
@@ -715,6 +789,9 @@ class OpGrowthClassical:
                [ 1.97481223e-01,  1.32949851e-01,  4.99743335e-04, 2.95891458e-04, -5.49703743e-05, -7.16277188e-04, -1.32700510e-01, -1.97754951e-01],
                [ 1.94952570e-01,  1.23496132e-01,  7.58094790e-04, -2.84825587e-05, -4.46817661e-04, -3.15629464e-04, -1.22856452e-01, -1.95559416e-01],
                [ 2.15595325e-01,  8.21184554e-04,  2.58520067e-04, 2.50771174e-04, -2.06434514e-04, -2.38799667e-04, -8.14977709e-04, -2.15665589e-01]])
+
+        These values are indicative and chaotic values change with tiny rounding 
+        differences.
         """
         if not isinstance(n_steps, (int, np.integer)):
             raise TypeError("n_steps must be an integer.")

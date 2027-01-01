@@ -20,15 +20,16 @@ factorial_list = np.array([1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 362880
 @njit
 def kron_fast(A: np.ndarray, B: np.ndarray) -> np.ndarray:
     r"""
-    Computes the Kronecker product of two square matrices A and B using Numba for optimization.
+    Computes the Kronecker product of two matrices A and B using Numba for
+    optimization.
 
     Parameters
     ----------
     A: numpy.ndarray
-        First square matrix.
+        First matrix.
 
     B: numpy.ndarray
-        Second square matrix.
+        Second matrix.
 
     Returns
     -------
@@ -37,8 +38,8 @@ def kron_fast(A: np.ndarray, B: np.ndarray) -> np.ndarray:
 
     Example
     -------
-    >>> A = np.array([[1, 2], [3, 4]])
-    >>> B = np.array([[5, 6], [7, 8]])
+    >>> A = np.array([[1, 2], [3, 4]], dtype = np.complex128)
+    >>> B = np.array([[5, 6], [7, 8]], dtype = np.complex128)
     >>> kron_fast(A, B)
     array([[ 5.+0.j,  6.+0.j, 10.+0.j, 12.+0.j],
            [ 7.+0.j,  8.+0.j, 14.+0.j, 16.+0.j],
@@ -64,23 +65,27 @@ def kron_fast(A: np.ndarray, B: np.ndarray) -> np.ndarray:
 @njit
 def trace_Pauli_tensor_fast(alpha_list: np.ndarray, operator: np.ndarray, paulis: np.ndarray) -> complex:
     r"""
-    Computes the sum of the traces of an operator with the tensor products of Pauli matrices corresponding to the given |alpha>> state, as defined in Eq. (2) of the paper and used in Eq. (18).
+    Computes the sum of the traces of an operator with the tensor products of Pauli
+    matrices corresponding to the given |alpha>> state, as defined in Eq. (2) of the
+    paper and used in Eq. (19).
 
     Parameters
     ----------
     alpha_list: numpy.ndarray or list
-        All |alpha>> states corresponding to a given [N0, N1, N2, N3] state (not a |N>> state), see definition below Eq. (15) of the paper.
+        All |alpha>> states corresponding to a given [N0, N1, N2, N3] state (not a |N>>
+        state), see definition below Eq. (16) of the paper.
 
     operator: numpy.ndarray (of shape (2^N, 2^N))
         Operator acting on the Hilbert space.
 
     paulis: numpy.ndarray
-        Array containing the four Pauli matrices (the identity matrix and the three Pauli matrices).
+        Array containing the four Pauli matrices (the identity matrix and the three
+        Pauli matrices).
 
     Returns
     -------
     T: complex
-        Trace part of the formula, see Eq. (18) of the paper.
+        Trace part of the formula, see Eq. (19) of the paper.
 
     Example
     -------
@@ -105,35 +110,63 @@ def trace_Pauli_tensor_fast(alpha_list: np.ndarray, operator: np.ndarray, paulis
 
 class OpGrowthHilbert():
     r"""
-    Note 1: In principle, the architecture and workflow of this class could be optimized. In our case, this is not needed, since we are only interested in comparing the operator growth in the Hilbert space representation with the operator growth in the OTSS representation, which is much more efficient. Therefore, we do not need to optimize this part of the code.
-    Note 2: The factorial list above for N = 0 to 20 is used to avoid computing factorials repeatedly. The length of the factorial list imposes a limit on the maximum number of sites N that can be used in the code. We limit N to be less than or equal to 20. Note that N = 20 is already unrealistically large for the Hilbert space representation.
+    Note 1: In principle, the architecture and workflow of this class could be
+    optimized. In our case, this is not needed, since we are only interested in
+    comparing the operator growth in the Hilbert space representation with the operator
+    growth in the OTSS representation, which is much more efficient. Therefore, we do
+    not need to optimize this part of the code.
+
+    Note 2: The factorial list above for N = 0 to 20 is used to avoid computing
+    factorials repeatedly. The length of the factorial list imposes a limit on the
+    maximum number of spins N that can be used in the code. We limit N to be less than
+    or equal to 20. Note that N = 20 is already unrealistically large for the Hilbert
+    space representation.
     """
 
     def __init__(self, N: int, structure_H: list[list], structure_operator: list[list]):
         r"""
-        Constructor for the OpGrowthHilbert class, which computes the operator growth in the Hilbert space representation. 
+        Constructor for the OpGrowthHilbert class, which computes the operator growth in
+        the Hilbert space representation. 
 
         Parameters
         ----------
         N: int
-            Number of sites in the system.
+            Number of spins in the system.
 
         structure_H: list of lists
-            List of lists, where each inner list contains the structure of a term in the Hamiltonian in Eq. (7) of the paper. Note that we limit here p to 3-body operators, extension to higher-body operators is straightforward. For two-body and three-body terms, the sums run over all ordered site indices, including coincident indices, following the convention of Eq. (7) in the paper.
-            Each inner list should be of the form [J_{a_1 ... a_p}, a_1, ..., a_p], using the convention of Eq. (7), where the indices a_i correspond to the Pauli matrices (0 for identity, 1 for sigma_x, 2 for sigma_y, 3 for sigma_z). For instance, the LMG Hamiltonian in Eq. (9) is encoded as [[J, 1, 1], [h, 3]].
-            Note: An overall minus sign is included in the definition of the Hamiltonian.
+            List of lists, where each inner list contains the structure of a term in the
+            Hamiltonian in Eq. (7) of the paper. Note that p is limited here to
+            three-body operators; the extension to higher-body operators is
+            straightforward. For two-body and three-body terms, the sums run over all
+            ordered site indices, including coincident indices, following the convention
+            of Eq. (7) in the paper. Each inner list should be of the form 
+            [J_{a_1 ... a_p}, a_1, ..., a_p], using the convention of Eq. (7), where the
+            indices a_i correspond to the Pauli matrices (0 for identity, 1 for sigma_x,
+            2 for sigma_y, 3 for sigma_z). For instance, the LMG Hamiltonian in Eq. (9)
+            is encoded as [[J, 1, 1], [h, 3]]. Note 1: For the LMG model, J is the
+            unrescaled parameter. To use the rescaling of Eq. (13), the user must pass 
+            J / sqrt(N), as it IS NOT applied internally. Note 2: An overall minus sign
+            is included in the definition of the Hamiltonian.
 
         structure_operator: list of lists
-            List of lists, where each inner list contains the structure of a term in the operator, see the convention of structure_H and also limited to 3-body operator at maximum. For instance, the initial operator \sum_{i=1}^N sigma_i^2 is encoded as [[1, 2]].
+            List of lists, where each inner list contains the structure of a term in the
+            operator, see the convention of structure_H and also limited to three-body
+            operators. In particular, the overall minus sign of Eq. (7) is applied here
+            as well. For instance, the initial operator -\sum_{i=1}^N sigma_i^2 is
+            encoded as [[1, 2]]. Since the sums include coincident indices, terms mixing
+            different Pauli matrices must be symmetrized for the operator to be
+            Hermitian. For instance, the operator XY is encoded as [[0.5, 1, 2], [0.5,
+            2, 1]], and not as [[1, 1, 2]]. Similarly, [[1, 1, 1]] contains an identity
+            component, which is removed by using [[1, 1, 1], [-1, 0]].
         """
-        self._N = N
-
         if not isinstance(N, (int, np.integer)):
-                    raise TypeError("The number of sites N must be an integer.")
-        if self._N < 1:
-            raise ValueError("The number of sites N must be a positive integer.")
-        if self._N > 20:
-            raise ValueError("The number of sites N must be less than or equal to 20, due to the limitations of the factorial list used in the code.")
+            raise TypeError("The number of spins N must be an integer.")
+        if N < 1:
+            raise ValueError("The number of spins N must be a positive integer.")
+        if N > 20:
+            raise ValueError("The number of spins N must be less than or equal to 20, due to the limitations of the factorial list used in the code.")
+        N = int(N)  
+        self._N = N
 
         self._structure_H = structure_H
         self._structure_operator = structure_operator
@@ -150,24 +183,24 @@ class OpGrowthHilbert():
             if len(x) < 2:
                 raise ValueError("Each element of the structure_H list must have at least two elements: [coefficient, index1, index2, ...].")
             if not isinstance(x[0], (int, float, np.number)):
-                raise TypeError("The first element of each element of the structure_H list, i.e. the coefficient, must be a number.")
+                raise TypeError("The first element of each element of the structure_H list, i.e., the coefficient, must be a number.")
             if not all(isinstance(i, (int, np.integer)) for i in x[1:]):
                 raise TypeError("The remaining elements of each element of the structure_H list must be integers between 0 and 3.") 
             if not all(0 <= i <= 3 for i in x[1:]):
                 raise ValueError("The remaining elements of each element of the structure_H list must be between 0 and 3.")
             if len(x) > 4:
-                raise ValueError("The length of each element of the structure_H list must be less than or equal to 4, i.e. only one-body, two-body, or three-body operators are allowed.")
+                raise ValueError("The length of each element of the structure_H list must be less than or equal to 4, i.e., only one-body, two-body, or three-body operators are allowed.")
         for x in structure_operator:
             if len(x) < 2:
                 raise ValueError("Each element of the structure_operator list must have at least two elements: [coefficient, index1, index2, ...].")
             if not isinstance(x[0], (int, float, np.number)):
-                raise TypeError("The first element of each element of the structure_operator list, i.e. the coefficient, must be a number.")
+                raise TypeError("The first element of each element of the structure_operator list, i.e., the coefficient, must be a number.")
             if not all(isinstance(i, (int, np.integer)) for i in x[1:]):
                 raise TypeError("The remaining elements of each element of the structure_operator list must be integers between 0 and 3.") 
             if not all(0 <= i <= 3 for i in x[1:]):
                 raise ValueError("The remaining elements of each element of the structure_operator list must be between 0 and 3.")
             if len(x) > 4:
-                raise ValueError("The length of each element of the structure_operator list must be less than or equal to 4, i.e. only one-body, two-body, or three-body operators are allowed.")
+                raise ValueError("The length of each element of the structure_operator list must be less than or equal to 4, i.e., only one-body, two-body, or three-body operators are allowed.")
             
         self._Hamiltonian = self.construct_operator(self._structure_H)
         self._operator = self.construct_operator(self._structure_operator)
@@ -206,13 +239,17 @@ class OpGrowthHilbert():
 
     def construct_operator(self, structure: list[list]) -> np.ndarray:
         r"""
-        Constructs an operator acting on the Hilbert space given a specific structure, see documentation of the __init__ method of the OpGrowthHilbert class above for details.
-        This function is not optimized with Numba, since it is only called once in the code. Therefore, we do not need to optimize this part of the code.
+        Constructs an operator acting on the Hilbert space given a specific structure,
+        see documentation of the __init__ method of the OpGrowthHilbert class above for
+        details. This function is not optimized with Numba, since it is only called
+        twice in the code. Therefore, we do not need to optimize this part of the code.
 
         Parameters
         ----------
         structure: list
-            List of lists, where each inner list contains the structure of a term in the operator, see documentation of the __init__ method of the OpGrowthHilbert class above for details.
+            List of lists, where each inner list contains the structure of a term in the
+            operator, see documentation of the __init__ method of the OpGrowthHilbert
+            class above for details.
 
         Returns
         -------
@@ -305,9 +342,12 @@ class OpGrowthHilbert():
 
     def OTSS_to_Hilbert(self, OTSS_state: list) -> list:
         r"""
-        (Conversion of a given operator acting on the Hilbert space to a vector of the OTSS, see Eq. (18) of the paper - Step 1)
-        Given a [N0, N1, N2, N3] state (not a |N>> state), converts it into the corresponding |alpha>> states, see below Eq. (15) of the paper. 
-        The number of resulting |alpha>> states is given by the formula for the number of non-trivial permutations of a multiset, i.e. N!/(N0! N1! N2! N3!), where N = N0 + N1 + N2 + N3.
+        (Conversion of a given operator acting on the Hilbert space to a vector of the
+        OTSS, see Eq. (19) of the paper - Step 1) Given a [N0, N1, N2, N3] state (not a
+        |N>> state), converts it into the corresponding |alpha>> states, see below Eq.
+        (16) of the paper. The number of resulting |alpha>> states is given by the
+        formula for the number of distinct permutations of a multiset, i.e., N!/(N0! N1!
+        N2! N3!), where N = N0 + N1 + N2 + N3.
 
         Parameters
         ----------
@@ -333,23 +373,27 @@ class OpGrowthHilbert():
 
     def trace_Pauli_tensor(self, alpha_list: np.ndarray, operator: np.ndarray) -> complex:
         r"""
-        (Conversion of a given operator acting on the Hilbert space to a vector of the OTSS, see Eq. (18) of the paper - Step 2)
-        This function is a wrapper for the trace_Pauli_tensor_fast function, which is optimized with Numba. See documentation of the trace_Pauli_tensor_fast function for details.
+        (Conversion of a given operator acting on the Hilbert space to a vector of the
+        OTSS, see Eq. (19) of the paper - Step 2) This function is a wrapper for the
+        trace_Pauli_tensor_fast function, which is optimized with Numba. See
+        documentation of the trace_Pauli_tensor_fast function for details.
         """ 
         return trace_Pauli_tensor_fast(alpha_list, operator, Paulis)
 
     def O_N(self, basis: np.ndarray, alpha_list: list[np.ndarray], operator: np.ndarray) -> np.ndarray:
         r"""
-        (Conversion of a given operator acting on the Hilbert space to a vector of the OTSS, see Eq. (18) of the paper - Step 3)
-        Calculates the components O_N of an operator in the OTSS basis as given by the formula in Eq. (18) of the paper. 
+        (Conversion of a given operator acting on the Hilbert space to a vector of the
+        OTSS, see Eq. (19) of the paper - Step 3) Calculates the components O_N of an
+        operator in the OTSS basis as given by the formula in Eq. (19) of the paper. 
 
         Parameters
         ----------
         basis: numpy.ndarray
-            Basis of the OTSS space.
+            Basis of the OTSS.
 
         alpha_list: list of numpy.ndarray
-            All |alpha>> states corresponding to a given OTSS basis state.
+            List whose k-th element contains all |alpha>> states corresponding to the
+            k-th OTSS basis state.
 
         operator: numpy.ndarray (of shape (2^N, 2^N))
             Operator acting on the Hilbert space.
@@ -372,7 +416,7 @@ class OpGrowthHilbert():
         OTSS_component = np.empty(D, dtype = np.complex128)
 
         if len(alpha_list) != D:
-            raise ValueError("The number of alpha states must equal the dimension of the OTSS space.")
+            raise ValueError("The number of alpha states must equal the dimension of the OTSS.")
 
         for k in range(len(alpha_list)):
             N0 = basis[k][0]
@@ -391,7 +435,7 @@ class OpGrowthHilbert():
 
     def Heisenberg_evolution(self, t: float) -> np.ndarray:
         r"""
-        Compute the time evolution of an operator in the Heisenberg picture.
+        Computes the time evolution of an operator in the Heisenberg picture.
 
         Parameters
         ----------
@@ -420,12 +464,15 @@ class OpGrowthHilbert():
 
     def operator_growth_Hilbert(self, dt: float, t: float) -> tuple:
         r"""
-        Computes the operator growth (Pauli weight of the operator) in the Hilbert space representation, see Eq. (50) of the paper. The operator is evolved in the Hilbert space.
+        Computes the operator growth (average Pauli weight of the operator) in the
+        Hilbert space representation, see Eq. (54) of the paper. The operator is evolved
+        in the Hilbert space.
 
         Parameters
         ----------
         dt: float
-            Time step of the evolution. If dt does not divide t, the actual time step is adjusted so that the final time point is exactly t.
+            Time step of the evolution. If dt does not divide t, the actual time step is
+            adjusted so that the final time point is exactly t.
 
         t: float
             Maximum time of the evolution.
@@ -433,10 +480,10 @@ class OpGrowthHilbert():
         Returns
         -------
         time: np.array (of shape (int(t / dt) + 1,))
-            Time points at which the operator support is evaluated.
+            Time points at which the average Pauli weight is evaluated.
 
-        op_support: np.array (of shape (int(t / dt) + 1,))
-            Operator support at each time point.
+        av_Pauli_weight: np.array (of shape (int(t / dt) + 1,))
+            Average Pauli weight at each time point.
 
         Example
         -------
@@ -449,18 +496,18 @@ class OpGrowthHilbert():
         C = self.basis[:, 1] + self.basis[:, 2] + self.basis[:, 3]
 
         time = np.linspace(0, t, int((t) / dt) + 1)
-        op_support = np.empty(len(time), dtype = np.float64)
+        av_Pauli_weight = np.empty(len(time), dtype = np.float64)
 
         for i, t_current in enumerate(time):
             Ot = self.Heisenberg_evolution(t_current)
             evolved = self.O_N(self.basis, alpha_list, Ot)
-            op_support[i] = (np.abs(evolved) ** 2 @ C) / np.dot(evolved, evolved)
+            av_Pauli_weight[i] = (np.abs(evolved) ** 2 @ C) / np.dot(evolved, evolved)
             
-        return time, op_support
+        return time, av_Pauli_weight
 
     def __str__(self):
         str1 = "Operator Growth in the Hilbert space representation initialized with: \n"
-        str2 = f"Number of sites N = {self.N}, \n"
+        str2 = f"Number of spins N = {self.N}, \n"
         str3 = f"Structure of the Hamiltonian: {self.structure_H}, \n"
         str4 = f"Structure of the operator: {self.structure_operator}."
 

@@ -20,7 +20,7 @@ from quspin.operators import hamiltonian, exp_op
 def Hamiltonian_sparse_construction_Z(N: int, h: float, basis: np.ndarray, lookup: Dict) -> tuple:
     r"""
     Constructs the data required to build the sparse matrix representation of the Z part
-    of the super-Hamiltonian in the OTSS, i.e. the part proportional to h. The
+    of the super-Hamiltonian in the OTSS, i.e., the part proportional to h. The
     super-Hamiltonian is defined in Eq. (27) of the paper.
 
     Parameters
@@ -40,13 +40,16 @@ def Hamiltonian_sparse_construction_Z(N: int, h: float, basis: np.ndarray, looku
     Returns
     -------
     rows: numpy.ndarray
-        The row indices of the non-zero elements in the sparse matrix representation of the Z part of the super-Hamiltonian.
+        The row indices of the non-zero elements in the sparse matrix representation of
+        the Z part of the super-Hamiltonian.
 
     cols: numpy.ndarray
-        The column indices of the non-zero elements in the sparse matrix representation of the Z part of the super-Hamiltonian.
+        The column indices of the non-zero elements in the sparse matrix representation
+        of the Z part of the super-Hamiltonian.
 
     data: numpy.ndarray
-        The non-zero elements of the sparse matrix representation of the Z part of the super-Hamiltonian.
+        The non-zero elements of the sparse matrix representation of the Z part of the
+        super-Hamiltonian.
 
     Example
     -------
@@ -98,7 +101,9 @@ def Hamiltonian_sparse_construction_Z(N: int, h: float, basis: np.ndarray, looku
 @njit
 def Hamiltonian_sparse_construction_XX(N: int, J: float, basis: np.ndarray, lookup: Dict) -> tuple:
     r"""
-    Constructs the data required to build the sparse matrix representation of the XX part of the super-Hamiltonian in the OTSS, i.e. the part proportional to J. The super-Hamiltonian is defined in Eq. (27) of the paper.
+    Constructs the data required to build the sparse matrix representation of the XX
+    part of the super-Hamiltonian in the OTSS, i.e., the part proportional to J. The
+    super-Hamiltonian is defined in Eq. (27) of the paper.
 
     Parameters
     ----------
@@ -106,7 +111,8 @@ def Hamiltonian_sparse_construction_XX(N: int, J: float, basis: np.ndarray, look
         Number of spins in the system.
 
     J: float
-        The (unrescaled) J parameter of the LMG model. To use the rescaling of Eq. (13), the user must pass J / sqrt(N), as it IS NOT applied internally.
+        The (unrescaled) J parameter of the LMG model. To use the rescaling of Eq. (13),
+        the user must pass J / sqrt(N), as it IS NOT applied internally.
 
     basis: numpy.ndarray
         The basis of the OTSS.
@@ -117,13 +123,16 @@ def Hamiltonian_sparse_construction_XX(N: int, J: float, basis: np.ndarray, look
     Returns
     -------
     rows: numpy.ndarray
-        The row indices of the non-zero elements in the sparse matrix representation of the XX part of the super-Hamiltonian.
+        The row indices of the non-zero elements in the sparse matrix representation of
+        the XX part of the super-Hamiltonian.
 
     cols: numpy.ndarray
-        The column indices of the non-zero elements in the sparse matrix representation of the XX part of the super-Hamiltonian.
+        The column indices of the non-zero elements in the sparse matrix representation
+        of the XX part of the super-Hamiltonian.
 
     data: numpy.ndarray
-        The non-zero elements of the sparse matrix representation of the XX part of the super-Hamiltonian.
+        The non-zero elements of the sparse matrix representation of the XX part of the
+        super-Hamiltonian.
 
     Example
     -------
@@ -194,7 +203,9 @@ def Hamiltonian_sparse_construction_XX(N: int, J: float, basis: np.ndarray, look
 
 def stroboscopic_evolution_vector(D: int, idx: int, H_Z: csr_matrix, H_XX: csr_matrix) -> np.ndarray:
     r"""
-    Evolves a basis vector of the OTSS over one period of the non-integrable (kicked) dynamics. This function is called in parallel by the RP_spectrum method of the class OpGrowthOTSS, see below.
+    Evolves a basis vector of the OTSS over one period of the non-integrable (kicked)
+    dynamics. This function is called in parallel by the RP_spectrum method of the class
+    OpGrowthOTSS, see below.
 
     Parameters
     ----------
@@ -227,12 +238,17 @@ def stroboscopic_evolution_vector(D: int, idx: int, H_Z: csr_matrix, H_XX: csr_m
 
 class OpGrowthOTSS():
     r"""
-    Note: This class is specific to the LMG super-Hamiltonian as in Eq. (27), in contrast to the OpGrowthHilbert class, which remains general as long as the Hamiltonian does not contain more than 3-body interactions. In principle, using the material of the paper, this class could be generalized to any super-Hamiltonian corresponding to a Hamiltonian with at most two-body interactions.
+    Note: This class is specific to the LMG super-Hamiltonian as in Eq. (27), in
+    contrast to the OpGrowthHilbert class, which remains general as long as the
+    Hamiltonian does not contain more than 3-body interactions. In principle, using the
+    material of the paper, this class could be generalized to any super-Hamiltonian
+    corresponding to a Hamiltonian with at most two-body interactions.
     """
 
     def __init__(self, N: int, h: float, J: float, initial_operator: list[list], basis_type: str = "QS"):
         r"""
-        Constructor for the OpGrowthOTSS class, which computes the operator growth in the OTSS representation. 
+        Constructor for the OpGrowthOTSS class, which computes the operator growth in
+        the OTSS representation. 
         
         Parameters
         ----------
@@ -243,22 +259,31 @@ class OpGrowthOTSS():
             The h parameter of the LMG model.
 
         J: float 
-            The (unrescaled) J parameter of the LMG model. To use the rescaling of Eq. (13), the user must pass J / sqrt(N), as it IS NOT applied internally.
+            The (unrescaled) J parameter of the LMG model. To use the rescaling of Eq.
+            (13), the user must pass J / sqrt(N), as it IS NOT applied internally.
 
         initial_operator: list of lists
-            The initial operator encoded in the OTSS basis. Each element of the list is a list of two elements, where the first element is the index of the basis state and the second element is the coefficient of that basis state in the initial operator.
-            The user must consistently check that the coordinates of the initial operator are compatible with the basis type selected, i.e. if the user selects the "QS" basis type, the coordinates of the initial operator must be compatible with the QuSpin basis, and if the user selects the "explicit" basis type, the coordinates of the initial operator must be compatible with the explicit basis.
+            The initial operator encoded in the OTSS basis. Each element of the list is
+            a list of two elements, where the first element is the index of the basis
+            state and the second element is the coefficient of that basis state in the
+            initial operator. The user must consistently check that the coordinates of
+            the initial operator are compatible with the basis type selected, i.e., if
+            the user selects the "QS" basis type, the coordinates of the initial
+            operator must be compatible with the QuSpin basis, and if the user selects
+            the "explicit" basis type, the coordinates of the initial operator must be
+            compatible with the explicit basis.
 
         basis_type: str, optional
-            The type of basis to use for the OTSS. Can be either "QS" for the QuSpin basis or "explicit" for the explicit basis. Default is "QS".
-            Note that both bases contain exactly the same states, but they are ordered differently. 
+            The type of basis to use for the OTSS. Can be either "QS" for the QuSpin
+            basis or "explicit" for the explicit basis. Default is "QS". Note that both
+            bases contain exactly the same states, but they are ordered differently. 
         """
-        self._N = N
-
         if not isinstance(N, (int, np.integer)):
             raise TypeError("The number of spins N must be an integer.")
-        if self._N < 1:
+        if N < 1:
             raise ValueError("The number of spins N must be a positive integer.")
+        N = int(N) 
+        self._N = N
         self._D = int((N + 3) * (N + 2) * (N + 1) / 6)
 
         self._h = h
@@ -445,7 +470,9 @@ class OpGrowthOTSS():
 
     def OTSS_basis_QS(self) -> boson_basis_1d:
         r"""
-        QuSpin construction of the basis of the OTSS of dimension D. Note that the basis is ordered differently than the explicit basis, but it contains exactly the same states.
+        QuSpin construction of the basis of the OTSS of dimension D. Note that the basis
+        is ordered differently than the explicit basis, but it contains exactly the same
+        states.
 
         Returns
         -------
@@ -464,13 +491,19 @@ class OpGrowthOTSS():
 
     def Hamiltonian_explicit(self, blocks: bool = False) -> tuple:
         r"""
-        Constructs the sparse matrix representation of the super-Hamiltonian in the OTSS using the explicit basis and the data provided by the Hamiltonian_sparse_construction_Z and Hamiltonian_sparse_construction_XX functions.
-        If blocks is set to True, the method returns the even and odd parity blocks of the super-Hamiltonian. In addition, the corresponding parity masks are also stored internally for subsequent use by the class methods.
+        Constructs the sparse matrix representation of the super-Hamiltonian in the OTSS
+        using the explicit basis and the data provided by the
+        Hamiltonian_sparse_construction_Z and Hamiltonian_sparse_construction_XX
+        functions. If blocks is set to True, the method returns the even and odd parity
+        blocks of the super-Hamiltonian. In addition, the corresponding parity masks are
+        also stored internally for subsequent use by the class methods.
 
         Parameters
         ----------
         blocks: bool, optional
-            If True, the even and odd parity blocks of the super-Hamiltonian are returned. If False, the full super-Hamiltonian is returned. Default is False.
+            If True, the even and odd parity blocks of the super-Hamiltonian are
+            returned. If False, the full super-Hamiltonian is returned. Default is
+            False.
 
         Returns
         ------- 
@@ -513,7 +546,8 @@ class OpGrowthOTSS():
 
     def Hamiltonian_QS(self) -> hamiltonian:
         r"""
-        Constructs the sparse matrix representation of the super-Hamiltonian in the OTSS using the QuSpin basis and the hamiltonian function from QuSpin.
+        Constructs the sparse matrix representation of the super-Hamiltonian in the OTSS
+        using the QuSpin basis and the hamiltonian function from QuSpin.
 
         Returns
         -------
@@ -540,7 +574,9 @@ class OpGrowthOTSS():
 
     def Pauli_weight_super_operator_QS(self) -> hamiltonian:
         r"""
-        Constructs the Pauli-weight super-operator \hat{W}, see Eqs. (51)–(52) of the paper, in the OTSS using the QuSpin basis and the hamiltonian function from QuSpin.
+        Constructs the Pauli-weight super-operator \hat{W}, see Eqs. (51)–(52) of the
+        paper, in the OTSS using the QuSpin basis and the hamiltonian function from
+        QuSpin.
 
         Returns
         -------
@@ -562,20 +598,31 @@ class OpGrowthOTSS():
 
     def operator_growth_OTSS(self, dt: float, t: float, blocks: bool = False) -> tuple:
         r"""
-        Computes the operator growth (average Pauli weight of the operator) in the OTSS representation using the explicit basis, see Eq. (54) of the paper, for the integrable (time-independent Hamiltonian) dynamics. The operator growth can also be computed in the even or odd subspace, depending on the parity of the initial operator, if blocks = True.
+        Computes the operator growth (average Pauli weight of the operator) in the OTSS
+        representation using the explicit basis, see Eq. (54) of the paper, for the
+        integrable (time-independent Hamiltonian) dynamics. The operator growth can also
+        be computed in the even or odd subspace, depending on the parity of the initial
+        operator, if blocks = True.
 
-        Note: The method is named operator_growth_OTSS rather than operator_growth_OTSS_explicit for consistency with the subsequent methods below (operator_growth_OTSS_stroboscopic, Pauli_weight_statistics_OTSS and Pauli_weight_statistics_OTSS_stroboscopic), which are also defined in the explicit basis.
+        Note: The method is named operator_growth_OTSS rather than
+        operator_growth_OTSS_explicit for consistency with the subsequent methods below
+        (operator_growth_OTSS_stroboscopic, Pauli_weight_statistics_OTSS and
+        Pauli_weight_statistics_OTSS_stroboscopic), which are also defined in the
+        explicit basis.
         
         Parameters
         ----------
         dt: float
-            Time step of the evolution. If dt does not divide t, the actual time step is adjusted so that the final time point is exactly t.
+            Time step of the evolution. If dt does not divide t, the actual time step is
+            adjusted so that the final time point is exactly t.
         
         t: float
             Maximum time of the evolution.
 
         blocks: bool, optional
-            If True, the computation is performed in the parity subspace of the initial operator. If the initial operator has components in both parity subspaces, the full OTSS is used. Default is False.
+            If True, the computation is performed in the parity subspace of the initial
+            operator. If the initial operator has components in both parity subspaces,
+            the full OTSS is used. Default is False.
         
         Returns
         -------
@@ -634,13 +681,17 @@ class OpGrowthOTSS():
 
     def operator_growth_OTSS_QS(self, dt: float, t: float) -> tuple:
         r"""
-        Computes the operator growth (average Pauli weight of the operator) in the OTSS representation using the QuSpin basis, see Eq. (54) of the paper, for the integrable (time-independent Hamiltonian) dynamics.
-        Recall that the QuSpin basis is ordered differently than the explicit basis, but it contains exactly the same states.
+        Computes the operator growth (average Pauli weight of the operator) in the OTSS
+        representation using the QuSpin basis, see Eq. (54) of the paper, for the
+        integrable (time-independent Hamiltonian) dynamics. Recall that the QuSpin basis
+        is ordered differently than the explicit basis, but it contains exactly the same
+        states.
 
         Parameters
         ----------
         dt: float
-            Time step of the evolution. If dt does not divide t, the actual time step is adjusted so that the final time point is exactly t.
+            Time step of the evolution. If dt does not divide t, the actual time step is
+            adjusted so that the final time point is exactly t.
         
         t: float
             Maximum time of the evolution.
@@ -679,9 +730,16 @@ class OpGrowthOTSS():
 
     def operator_growth_OTSS_stroboscopic(self, n_steps: int, blocks: bool = False) -> np.ndarray:
         r"""
-        Computes the operator growth (average Pauli weight of the operator) in the OTSS representation using the explicit basis, see Eq. (54) of the paper, for the non-integrable (kicked) dynamics at stroboscopic times. The operator growth can also be computed in the even or odd subspace, depending on the parity of the initial operator, if blocks = True.
+        Computes the operator growth (average Pauli weight of the operator) in the OTSS
+        representation using the explicit basis, see Eq. (54) of the paper, for the
+        non-integrable (kicked) dynamics at stroboscopic times. The operator growth can
+        also be computed in the even or odd subspace, depending on the parity of the
+        initial operator, if blocks = True.
 
-        Note: The Floquet super-operator is defined in Eq. (28) of the paper, and we shall take \tau = 1 for the driving period in the following (and throughout the script). Other values of \tau can be easily implemented by rescaling the parameters h and J.
+        Note: The Floquet super-operator is defined in Eq. (28) of the paper, and we
+        shall take \tau = 1 for the driving period in the following (and throughout the
+        script). Other values of \tau can be easily implemented by rescaling the
+        parameters h and J.
 
         Parameters
         ----------
@@ -689,7 +747,9 @@ class OpGrowthOTSS():
             Number of stroboscopic steps of the evolution.
 
         blocks: bool, optional
-            If True, the computation is performed in the parity subspace of the initial operator. If the initial operator has components in both parity subspaces, the full OTSS is used. Default is False.
+            If True, the computation is performed in the parity subspace of the initial
+            operator. If the initial operator has components in both parity subspaces,
+            the full OTSS is used. Default is False.
         
         Returns
         -------
@@ -756,20 +816,31 @@ class OpGrowthOTSS():
 
     def Pauli_weight_statistics_OTSS(self, dt: float, t: float, blocks: bool = False) -> tuple:
         r"""
-        Computes the Pauli-weight full counting statistics in the OTSS representation, see Eq. (53) of the paper, for the integrable (time-independent Hamiltonian) dynamics. The Pauli-weight full counting statistics can also be computed in the even or odd subspace, depending on the parity of the initial operator, if blocks = True.
+        Computes the Pauli-weight full counting statistics in the OTSS representation,
+        see Eq. (53) of the paper, for the integrable (time-independent Hamiltonian)
+        dynamics. The Pauli-weight full counting statistics can also be computed in the
+        even or odd subspace, depending on the parity of the initial operator, if blocks
+        = True.
 
-        Note: Given the Pauli-weight full counting statistics, the moments can easily be computed, and the average Pauli weight is the first moment of the distribution (see the operator_growth_OTSS and operator_growth_OTSS_QS methods above). We don't add a function to compute the moments, as it is trivial to do so given the full distribution.
+        Note: Given the Pauli-weight full counting statistics, the moments can easily be
+        computed, and the average Pauli weight is the first moment of the distribution
+        (see the operator_growth_OTSS and operator_growth_OTSS_QS methods above). We
+        don't add a function to compute the moments, as it is trivial to do so given the
+        full distribution.
 
         Parameters
         ----------
         dt: float
-            Time step of the evolution. If dt does not divide t, the actual time step is adjusted so that the final time point is exactly t.
+            Time step of the evolution. If dt does not divide t, the actual time step is
+            adjusted so that the final time point is exactly t.
         
         t: float
             Maximum time of the evolution.
 
         blocks: bool, optional
-            If True, the computation is performed in the parity subspace of the initial operator. If the initial operator has components in both parity subspaces, the full OTSS is used. Default is False.
+            If True, the computation is performed in the parity subspace of the initial
+            operator. If the initial operator has components in both parity subspaces,
+            the full OTSS is used. Default is False.
         
         Returns
         -------
@@ -777,7 +848,8 @@ class OpGrowthOTSS():
             Time points at which the Pauli-weight full counting statistics is evaluated.
 
         probability_tl: np.ndarray (of shape (int(t / dt) + 1, N + 1))
-            Pauli-weight full counting statistics at each time point. Each row corresponds to a time point, and each column corresponds to a Pauli weight.
+            Pauli-weight full counting statistics at each time point. Each row
+            corresponds to a time point, and each column corresponds to a Pauli weight.
 
         Example
         -------
@@ -859,7 +931,11 @@ class OpGrowthOTSS():
 
     def Pauli_weight_statistics_OTSS_stroboscopic(self, n_steps: int, blocks: bool = False) -> np.ndarray:
         r"""
-        Computes the Pauli-weight full counting statistics in the OTSS representation, see Eq. (53) of the paper, for the non-integrable (kicked) dynamics at stroboscopic times. The Pauli-weight full counting statistics can also be computed in the even or odd subspace, depending on the parity of the initial operator, if blocks = True.
+        Computes the Pauli-weight full counting statistics in the OTSS representation,
+        see Eq. (53) of the paper, for the non-integrable (kicked) dynamics at
+        stroboscopic times. The Pauli-weight full counting statistics can also be
+        computed in the even or odd subspace, depending on the parity of the initial
+        operator, if blocks = True.
 
         Note: Same as in the Pauli_weight_statistics_OTSS method.
 
@@ -869,12 +945,16 @@ class OpGrowthOTSS():
             Number of stroboscopic steps of the evolution.
 
         blocks: bool, optional
-            If True, the computation is performed in the parity subspace of the initial operator. If the initial operator has components in both parity subspaces, the full OTSS is used. Default is False.
+            If True, the computation is performed in the parity subspace of the initial
+            operator. If the initial operator has components in both parity subspaces,
+            the full OTSS is used. Default is False.
         
         Returns
         -------
         probability_tl: np.ndarray (of shape (n_steps + 1, N + 1))
-            Pauli-weight full counting statistics at each stroboscopic step. Each row corresponds to a stroboscopic step, and each column corresponds to a Pauli weight.
+            Pauli-weight full counting statistics at each stroboscopic step. Each row
+            corresponds to a stroboscopic step, and each column corresponds to a Pauli
+            weight.
 
         Example
         -------
@@ -962,9 +1042,13 @@ class OpGrowthOTSS():
 
     def RP_spectrum(self, r_max: int) -> list:
         r"""
-        Computes the RP spectrum of the truncated Floquet super-operator in the OTSS representation, defined in Eq. (72) of the paper, for increasing values of r = 2, 3, ..., r_max. Here, r denotes the cutoff, i.e. the maximum Pauli weight kept.
+        Computes the RP spectrum of the truncated Floquet super-operator in the OTSS
+        representation, defined in Eq. (72) of the paper, for increasing values of r =
+        2, 3, ..., r_max. Here, r denotes the cutoff, i.e., the maximum Pauli weight
+        kept.
 
-        Note: Eq. (72) involves the limit N -> infinity, whereas the computation is performed here at finite N.
+        Note: Eq. (72) involves the limit N -> infinity, whereas the computation is
+        performed here at finite N.
 
         Parameters
         ----------
@@ -974,7 +1058,9 @@ class OpGrowthOTSS():
         Returns
         -------
         eigvals_list: list of np.array
-            List of eigenvalues of the truncated Floquet super-operator for each value of r = 2, 3, ..., r_max. Each element of the list is a np.array of eigenvalues corresponding to a specific value of r.
+            List of eigenvalues of the truncated Floquet super-operator for each value
+            of r = 2, 3, ..., r_max. Each element of the list is a np.array of
+            eigenvalues corresponding to a specific value of r.
 
         Example
         -------
@@ -1018,10 +1104,20 @@ class OpGrowthOTSS():
 
     def conserved_super_operators(self) -> tuple:
         r"""
-        Constructs the conserved super-operators in the OTSS, see Eqs. (48), (49a) and (49b) of the paper. It also constructs the super-operators |O>> -> |S^3 O>> and |O>> -> |O S^3>>, whose super-boson expressions are given in Eqs. (G10) and (G11) respectively. 
-        In terms of the super-operators \hat{S}^3_\pm |O>> = |O S^3 \pm S^3 O>>, defined as in Eq. (42) with X = S^3, they are equal to (\hat{S}^3_+ - \hat{S}^3_-) / 2 and (\hat{S}^3_+ + \hat{S}^3_-) / 2 respectively.
-        One verifies that \hat{N}, \hat{\bm{S}}^2_+ and \hat{H}_+ commute with the super-Hamiltonian (generated by the Hamiltonian_explicit (H = H_Z + H_XX) or Hamiltonian_QS methods) and are thus conserved by the dynamics. This is not true for the two super-operators built from S^3 (unless J = 0).
-        For non-integrable (kicked) dynamics at stroboscopic times, the \hat{H}_+ super-operator (H_plus_op_array) does not commute with the Floquet super-operator (which must be constructed explicitly using the outputs of the Hamiltonian_explicit method), and is thus not conserved by the dynamics.
+        Constructs the conserved super-operators in the OTSS, see Eqs. (48), (49a) and
+        (49b) of the paper. It also constructs the super-operators |O>> -> |S^3 O>> and
+        |O>> -> |O S^3>>, whose super-boson expressions are given in Eqs. (G10) and
+        (G11) respectively. In terms of the super-operators \hat{S}^3_\pm |O>> = |O S^3
+        \pm S^3 O>>, defined as in Eq. (42) with X = S^3, they are equal to (\hat{S}^3_+
+        - \hat{S}^3_-) / 2 and (\hat{S}^3_+ + \hat{S}^3_-) / 2 respectively. One
+        verifies that \hat{N}, \hat{\bm{S}}^2_+ and \hat{H}_+ commute with the
+        super-Hamiltonian (generated by the Hamiltonian_explicit (H = H_Z + H_XX) or
+        Hamiltonian_QS methods) and are thus conserved by the dynamics. This is not true
+        for the two super-operators built from S^3 (unless J = 0). For non-integrable
+        (kicked) dynamics at stroboscopic times, the \hat{H}_+ super-operator
+        (H_plus_op_array) does not commute with the Floquet super-operator (which must
+        be constructed explicitly using the outputs of the Hamiltonian_explicit method),
+        and is thus not conserved by the dynamics.
 
         Returns
         -------
@@ -1029,16 +1125,19 @@ class OpGrowthOTSS():
             Dense matrix representation of the \hat{N} super-operator in the OTSS.
 
         S2_op_array: np.ndarray (of shape (self.D, self.D))
-            Dense matrix representation of the \hat{\bm{S}}^2_+ super-operator in the OTSS.
+            Dense matrix representation of the \hat{\bm{S}}^2_+ super-operator in the
+            OTSS.
 
         H_plus_op_array: np.ndarray (of shape (self.D, self.D))
             Dense matrix representation of the \hat{H}_+ super-operator in the OTSS.
 
         S3_left: np.ndarray (of shape (self.D, self.D))
-            Dense matrix representation of the (\hat{S}^3_+ - \hat{S}^3_-) / 2 super-operator in the OTSS.
+            Dense matrix representation of the (\hat{S}^3_+ - \hat{S}^3_-) / 2
+            super-operator in the OTSS.
 
         S3_right: np.ndarray (of shape (self.D, self.D))
-            Dense matrix representation of the (\hat{S}^3_+ + \hat{S}^3_-) / 2 super-operator in the OTSS.
+            Dense matrix representation of the (\hat{S}^3_+ + \hat{S}^3_-) / 2
+            super-operator in the OTSS.
 
         Example
         -------
@@ -1079,7 +1178,8 @@ class OpGrowthOTSS():
 
     def multiplicity(self, S: float, N_other: int | None = None) -> int:
         r"""
-        Computes the multiplicity of a spin-S irreducible representation of SU(2) contained in the sector with quantum number S, see Eq. (11) of the paper.
+        Computes the multiplicity of a spin-S irreducible representation of SU(2)
+        contained in the sector with quantum number S, see Eq. (11) of the paper.
 
         Parameters
         ----------
@@ -1092,7 +1192,8 @@ class OpGrowthOTSS():
         Returns
         -------
         m: int
-            Multiplicity of the spin-S irreducible representation of SU(2) in the sector with quantum number S.
+            Multiplicity of the spin-S irreducible representation of SU(2) in the sector
+            with quantum number S.
 
         Example
         -------
@@ -1118,29 +1219,35 @@ class OpGrowthOTSS():
 
     def formulas_spin_probability(self) -> tuple:
         r"""
-        Returns the spin probability distribution of operators (see Eq. (39) in the paper) for the following classes of operators:
+        Returns the spin probability distribution of operators (see Eq. (39) in the
+        paper) for the following classes of operators:
 
             - X, Y and Z (Eq. (40a))
             - XX, YY and ZZ (Eq. (40b))
             - XY, XZ and YZ (not computed in the paper)
             - XXYZ, XYYZ and XYZZ (not computed in the paper)
         
-        For the first and second classes of operators, the formulas are analytical. For the third and fourth classes of operators, the formulas are numerical and obtained using Eq. (39). 
-        The analytical formulas are valid for even values of N.
+        For the first and second classes of operators, the formulas are analytical. For
+        the third and fourth classes of operators, the formulas are numerical and
+        obtained using Eq. (39). The analytical formulas are valid for even values of N.
 
         Returns
         -------
         analytical_class_I: numpy.ndarray (of shape (int(N/2) + 1,))
-            Analytical formula for the spin probability distribution of the operators X, Y and Z.
+            Analytical formula for the spin probability distribution of the operators X,
+            Y and Z.
 
         analytical_class_II: numpy.ndarray (of shape (int(N/2) + 1,))
-            Analytical formula for the spin probability distribution of the operators XX, YY and ZZ.
+            Analytical formula for the spin probability distribution of the operators
+            XX, YY and ZZ.
 
         numerical_class_III: numpy.ndarray (of shape (int(N/2) + 1,))
-            Numerical evaluation of the spin probability distribution of the operators XY, XZ and YZ.
+            Numerical evaluation of the spin probability distribution of the operators
+            XY, XZ and YZ.
 
         numerical_class_IV: numpy.ndarray (of shape (int(N/2) + 1,))
-            Numerical evaluation of the spin probability distribution of the operators XXYZ, XYYZ and XYZZ.
+            Numerical evaluation of the spin probability distribution of the operators
+            XXYZ, XYYZ and XYZZ.
 
         Example
         -------
@@ -1175,8 +1282,10 @@ class OpGrowthOTSS():
 
     def approximation(self, list_operator: list) -> np.ndarray:
         r"""
-        Computes the approximation of the spin probability distribution of operators for a given operator (encoded as a list) using the Hermite-polynomial approximation of the |N>> states. The approximation is valid for even N.
-        The operator is encoded by the list or array [N1, N2, N3] with N0 = N - N1 - N2 - N3.
+        Computes the approximation of the spin probability distribution of operators for
+        a given operator (encoded as a list) using the Hermite-polynomial approximation
+        of the |N>> states. The approximation is valid for even N. The operator is
+        encoded by the list or array [N1, N2, N3] with N0 = N - N1 - N2 - N3.
 
         Parameters
         ----------
@@ -1210,9 +1319,12 @@ class OpGrowthOTSS():
 
         def chi(n, X):
             r"""
-            Constructs the Hermite polynomial of order n evaluated at the matrix X using the Hermite polynomial definition.
+            Constructs the Hermite polynomial of order n evaluated at the matrix X using
+            the Hermite polynomial definition.
 
-            Note: The convention for the Hermite polynomials corresponds to neither the physicist's nor the probabilist's Hermite polynomial. The convention is defined in the paper https://doi.org/10.1103/PhysRevB.108.054301.
+            Note: The convention for the Hermite polynomials corresponds to neither the
+            physicist's nor the probabilist's Hermite polynomial. The convention is
+            defined in the paper https://doi.org/10.1103/PhysRevB.108.054301.
 
             Parameters
             ----------
@@ -1225,7 +1337,8 @@ class OpGrowthOTSS():
             Returns
             -------
             H_n_final: np.ndarray
-                Matrix representation of the Hermite polynomial of order n evaluated at X, normalized by sqrt(n!).
+                Matrix representation of the Hermite polynomial of order n evaluated at
+                X, normalized by sqrt(n!).
 
             Example
             -------
@@ -1265,10 +1378,15 @@ class OpGrowthOTSS():
 
     def g(self, S: float, k: int) -> Fraction:
         r"""
-        Computes g_k(S) defined in Eq. (60) of the paper, i.e., the probability, averaged over random operators in the spin-S sector, that a Pauli string drawn from it carries the identity 
-        on k given sites. It is used to compute the spin-resolved ergodic distribution p^{S,max}(w) (see p_S_max below). The calculation is carried out in exact rational arithmetic (fractions.Fraction): 
-        g_k(S) enters the alternating inclusion-exclusion sum in p_S_max, whose terms involve very large binomial coefficients that nearly cancel. Floating-point arithmetic would lose accuracy in this 
-        cancellation for large N, whereas exact fractions keep the result exact.
+        Computes g_k(S) defined in Eq. (60) of the paper, i.e., the probability,
+        averaged over random operators in the spin-S sector, that a Pauli string drawn
+        from it carries the identity on k given sites. It is used to compute the
+        spin-resolved ergodic distribution p^{S,max}(w) (see p_S_max below). The
+        calculation is carried out in exact rational arithmetic (fractions.Fraction):
+        g_k(S) enters the alternating inclusion-exclusion sum in p_S_max, whose terms
+        involve very large binomial coefficients that nearly cancel. Floating-point
+        arithmetic would lose accuracy in this cancellation for large N, whereas exact
+        fractions keep the result exact.
 
         Parameters
         ----------
@@ -1276,7 +1394,8 @@ class OpGrowthOTSS():
             Spin quantum number, which can be a non-negative integer or half-integer.
 
         k: int
-            Number of fixed sites on which the Pauli string acts as the identity (0 <= k <= N).
+            Number of fixed sites on which the Pauli string acts as the identity (0 <= k
+            <= N).
 
         Returns
         -------
@@ -1294,8 +1413,10 @@ class OpGrowthOTSS():
         """
         def C(n: int, r: int) -> int:                 
             r"""     
-            Function that returns the binomial coefficient C(n, r) = n! / (r! * (n - r)!) if 0 <= r <= n, and returns 0 otherwise.
-            math.comb raises a ValueError for negative r, which occurs in the telescoped sum below. Returning 0 there is the correct convention.
+            Function that returns the binomial coefficient C(n, r) = n! / (r! * (n -
+            r)!) if 0 <= r <= n, and returns 0 otherwise. math.comb raises a ValueError
+            for negative r, which occurs in the telescoped sum below. Returning 0 there
+            is the correct convention.
 
             Parameters
             ----------
@@ -1345,8 +1466,13 @@ class OpGrowthOTSS():
 
     def p_S_max(self, S: float, exact: bool = False) -> np.ndarray:
         r"""
-        Returns the spin-resolved ergodic distribution p^{S,max}(w), w = 0, ..., N, defined in Eq. (59) of the paper and derived in Appendix J, obtained by uniformly averaging over operators 
-        belonging to the spin-S sector. The alternating sum is evaluated in exact rational arithmetic (see g function above) and converted to floats only at the end (if exact is set to False), so the result is exact up to that final conversion. In particular, sum_w p^{S,max}(w) = 1 exactly when exact = True.
+        Returns the spin-resolved ergodic distribution p^{S,max}(w), w = 0, ..., N,
+        defined in Eq. (59) of the paper and derived in Appendix J, obtained by
+        uniformly averaging over operators belonging to the spin-S sector. The
+        alternating sum is evaluated in exact rational arithmetic (see g function above)
+        and converted to floats only at the end (if exact is set to False), so the
+        result is exact up to that final conversion. In particular, sum_w p^{S,max}(w) =
+        1 exactly when exact = True.
 
         Parameters
         ----------
@@ -1354,12 +1480,14 @@ class OpGrowthOTSS():
             Spin quantum number, which can be a non-negative integer or half-integer.
 
         exact: bool, optional
-            If True, returns the exact values as fractions.Fraction objects (array of dtype object). If False (default), returns them as floats.
+            If True, returns the exact values as fractions.Fraction objects (array of
+            dtype object). If False (default), returns them as floats.
 
         Returns
         -------
         p_S: numpy.ndarray (of shape (N + 1,))
-            Array containing the values of p^{S,max}(w) for w = 0, ..., N, either as fractions or floats depending on the exact parameter.
+            Array containing the values of p^{S,max}(w) for w = 0, ..., N, either as
+            fractions or floats depending on the exact parameter.
 
         Example
         -------
@@ -1381,16 +1509,23 @@ class OpGrowthOTSS():
 
     def p_O_max(self, p_O_S: np.ndarray) -> np.ndarray:
         r"""
-        Computes the refined ergodic prediction for the Pauli-weight distribution of an operator O, p^{O,max}(w), defined in Eq. (61) of the paper, i.e., the spin-resolved ergodic 
-        distributions p^{S,max}(w) averaged over the spin sectors with weights given by the spin distribution p_O(S) of the operator [Eq. (38)].
+        Computes the refined ergodic prediction for the Pauli-weight distribution of an
+        operator O, p^{O,max}(w), defined in Eq. (61) of the paper, i.e., the
+        spin-resolved ergodic distributions p^{S,max}(w) averaged over the spin sectors
+        with weights given by the spin distribution p_O(S) of the operator [Eq. (38)].
 
-        Note: formulas_spin_probability only covers a few operator classes. For other operators, p_O(S) can be obtained with the approximation method (which is only approximately normalized, 
-        so the result will sum to 1 only up to the same accuracy), or by extending formulas_spin_probability. For odd N, p_O(S) must be supplied by other means, since both of these methods require even N.
+        Note: formulas_spin_probability only covers a few operator classes. For other
+        operators, p_O(S) can be obtained with the approximation method (which is only
+        approximately normalized, so the result will sum to 1 only up to the same
+        accuracy), or by extending formulas_spin_probability. For odd N, p_O(S) must be
+        supplied by other means, since both of these methods require even N.
 
         Parameters
         ----------
         p_O_S: array_like (one entry per spin sector)
-            Spin probability distribution p_O(S), ordered by increasing S, i.e. S = 0, 1, ..., N/2 (even N) or S = 1/2, 3/2, ..., N/2 (odd N). Can be taken, e.g., from formulas_spin_probability() or approximation().
+            Spin probability distribution p_O(S), ordered by increasing S, i.e., S = 0,
+            1, ..., N/2 (even N) or S = 1/2, 3/2, ..., N/2 (odd N). Can be taken, e.g.,
+            from formulas_spin_probability() or approximation().
 
         Returns
         -------
@@ -1416,19 +1551,28 @@ class OpGrowthOTSS():
 
     def eigenoperators(self, epsilon: float) -> np.ndarray:
         r"""
-        Constructs the eigenoperators |E^S_{M M'}>> of the super-Hamiltonian in the OTSS, see Eq. (34) of the paper. The eigenoperators are constructed in the even or odd subspace, depending on the parity of the initial operator, or in the full OTSS if the parity is mixed.
-        They are later used to compute the infinite-time average of the Pauli-weight full counting statistics, see Sec. IV.D of the paper. For that purpose, identifying the S, M and M' quantum numbers of the eigenoperators is not necessary.
+        Constructs the eigenoperators |E^S_{M M'}>> of the super-Hamiltonian in the
+        OTSS, see Eq. (34) of the paper. The eigenoperators are constructed in the even
+        or odd subspace, depending on the parity of the initial operator, or in the full
+        OTSS if the parity is mixed. They are later used to compute the infinite-time
+        average of the Pauli-weight full counting statistics, see Sec. IV.D of the
+        paper. For that purpose, identifying the S, M and M' quantum numbers of the
+        eigenoperators is not necessary.
 
         Parameters
         ----------
         epsilon: float
-            Threshold for identifying zero eigenvalues of the super-Hamiltonian in the even subspace (or when the parity is mixed). Eigenvalues with absolute value less than epsilon are considered to be zero.
+            Threshold for identifying zero eigenvalues of the super-Hamiltonian in the
+            even subspace (or when the parity is mixed). Eigenvalues with absolute value
+            less than epsilon are considered to be zero.
 
         Returns
         -------
         eigenvectors: np.ndarray (of shape (D_block, D_block))
-            Matrix whose columns are the eigenoperators of the super-Hamiltonian in the specified parity subspace (if any). D_block is the dimension of the specified parity subspace.
-            For even or mixed parity, the zero-energy eigenoperators are placed first in the returned array.
+            Matrix whose columns are the eigenoperators of the super-Hamiltonian in the
+            specified parity subspace (if any). D_block is the dimension of the
+            specified parity subspace. For even or mixed parity, the zero-energy
+            eigenoperators are placed first in the returned array.
 
         Example
         -------
@@ -1476,26 +1620,39 @@ class OpGrowthOTSS():
 
     def Pauli_weight_statistics_OTSS_LTA(self, initial_operator_idx: list) -> tuple:
         r"""
-        Computes the conserved and non-conserved components of the long-time-averaged (LTA) Pauli-weight full counting statistics, see Eq. (67) of the paper, for time-independent (Hamiltonian) dynamics 
-        for a list of initial operators specified by their indices in the basis. The formula is evaluated using the eigenoperators of the super-Hamiltonian in the even or odd subspace. Since 
-        the eigenoperators do not depend on the initial operator, they are computed once and for all and used for all initial operators.
+        Computes the conserved and non-conserved components of the long-time-averaged
+        (LTA) Pauli-weight full counting statistics, see Eq. (67) of the paper, for
+        time-independent (Hamiltonian) dynamics for a list of initial operators
+        specified by their indices in the basis. The formula is evaluated using the
+        eigenoperators of the super-Hamiltonian in the even or odd subspace. Since the
+        eigenoperators do not depend on the initial operator, they are computed once and
+        for all and used for all initial operators.
 
-        Note 1: It is assumed that all the initial operators in initial_operator_idx have the same parity, either even or odd. If they do not, a ValueError is raised.
-        Note 2: The object on which this method is called must have the same parity as the list of initial operators, otherwise a ValueError is raised.
+        Note 1: It is assumed that all the initial operators in initial_operator_idx
+        have the same parity, either even or odd. If they do not, a ValueError is
+        raised. Note 2: The object on which this method is called must have the same
+        parity as the list of initial operators, otherwise a ValueError is raised.
 
         Parameters
         ----------
         initial_operator_idx: list of int
-            List of indices of the initial operators for which the long-time-averaged Pauli-weight full counting statistics is computed. Each index corresponds to a basis element in the explicit basis.
+            List of indices of the initial operators for which the long-time-averaged
+            Pauli-weight full counting statistics is computed. Each index corresponds to
+            a basis element in the explicit basis.
 
         Returns
         -------
         probability_non_cons: np.ndarray (of shape (len(initial_operator_idx), N + 1))
-            Array containing the non-conserved component of the long-time-averaged Pauli-weight full counting statistics for each initial operator. Each row corresponds to an initial operator, and each column corresponds to a Pauli weight.
+            Array containing the non-conserved component of the long-time-averaged
+            Pauli-weight full counting statistics for each initial operator. Each row
+            corresponds to an initial operator, and each column corresponds to a Pauli
+            weight.
 
         probability_cons: np.ndarray (of shape (len(initial_operator_idx), N + 1))
-            Array containing the conserved component of the long-time-averaged Pauli-weight full counting statistics for each initial operator. Each row corresponds to an initial operator, and each column corresponds to a Pauli weight.
-            Is strictly zero for Ising-odd operators.
+            Array containing the conserved component of the long-time-averaged
+            Pauli-weight full counting statistics for each initial operator. Each row
+            corresponds to an initial operator, and each column corresponds to a Pauli
+            weight. Is strictly zero for Ising-odd operators.
 
         Example
         -------
@@ -1562,25 +1719,37 @@ class OpGrowthOTSS():
 
     def Pauli_weight_statistics_OTSS_stroboscopic_LTA(self, initial_operator_idx: list) -> tuple:
         r"""
-        Computes the conserved and non-conserved components of the long-time-averaged (LTA) Pauli-weight full counting statistics, see Eq. (67) of the paper, for the non-integrable (kicked) dynamics at stroboscopic times for a list of initial operators specified by their indices in the basis. 
-        The formula is evaluated using the eigenoperators of the Floquet super-operator obtained using an efficient exponentiation and Schur decomposition in the even or odd subspace. 
-        Since the eigenoperators do not depend on the initial operator, they are computed once and for all and used for all initial operators.
+        Computes the conserved and non-conserved components of the long-time-averaged
+        (LTA) Pauli-weight full counting statistics, see Eq. (67) of the paper, for the
+        non-integrable (kicked) dynamics at stroboscopic times for a list of initial
+        operators specified by their indices in the basis. The formula is evaluated
+        using the eigenoperators of the Floquet super-operator obtained using an
+        efficient exponentiation and Schur decomposition in the even or odd subspace.
+        Since the eigenoperators do not depend on the initial operator, they are
+        computed once and for all and used for all initial operators.
 
         The notes of the method Pauli_weight_statistics_OTSS_LTA apply here as well.
 
         Parameters
         ----------
         initial_operator_idx: list of int
-            List of indices of the initial operators for which the long-time-averaged Pauli-weight full counting statistics is computed. Each index corresponds to a basis element in the explicit basis.
+            List of indices of the initial operators for which the long-time-averaged
+            Pauli-weight full counting statistics is computed. Each index corresponds to
+            a basis element in the explicit basis.
 
         Returns
         -------
         probability_non_cons: np.ndarray (of shape (len(initial_operator_idx), N + 1))
-            Array containing the non-conserved component of the long-time-averaged Pauli-weight full counting statistics for each initial operator. Each row corresponds to an initial operator, and each column corresponds to a Pauli weight.
+            Array containing the non-conserved component of the long-time-averaged
+            Pauli-weight full counting statistics for each initial operator. Each row
+            corresponds to an initial operator, and each column corresponds to a Pauli
+            weight.
 
         probability_cons: np.ndarray (of shape (len(initial_operator_idx), N + 1))
-            Array containing the conserved component of the long-time-averaged Pauli-weight full counting statistics for each initial operator. Each row corresponds to an initial operator, and each column corresponds to a Pauli weight.
-            Is strictly zero for Ising-odd operators.
+            Array containing the conserved component of the long-time-averaged
+            Pauli-weight full counting statistics for each initial operator. Each row
+            corresponds to an initial operator, and each column corresponds to a Pauli
+            weight. Is strictly zero for Ising-odd operators.
         
         Example
         -------
@@ -1628,16 +1797,23 @@ class OpGrowthOTSS():
 
         def blockwise_expm(H):
             r"""
-            This function computes exp(-iH) for a sparse Hermitian H, computed on its connected blocks. In our application, it takes advantage of the fact that H_Z only moves super-bosons between 
-            modes 1 and 2, and as such conserves N_0, N_3 and N_1 + N_2. Similarly, H_XX conserves N_0 + N_1 and N_2 + N_3. In other words, this function uses the fact that H never connects
-            certain groups of basis states, finds these blocks automatically, and expm is then applied to each small dense block. 
+            This function computes exp(-iH) for a sparse Hermitian H, computed on its
+            connected blocks. In our application, it takes advantage of the fact that
+            H_Z only moves super-bosons between modes 1 and 2, and as such conserves
+            N_0, N_3 and N_1 + N_2. Similarly, H_XX conserves N_0 + N_1 and N_2 + N_3.
+            In other words, this function uses the fact that H never connects certain
+            groups of basis states, finds these blocks automatically, and expm is then
+            applied to each small dense block. 
 
-            Note: H must be exactly sparse; spurious tiny nonzero entries would merge blocks and reduce the efficiency (the result remains correct).
+            Note: H must be exactly sparse; spurious tiny nonzero entries would merge
+            blocks and reduce the efficiency (the result remains correct).
 
             Parameters
             ----------
             H: scipy.sparse.csr_matrix
-                Sparse Hermitian matrix representing the Hamiltonian (e.g., a parity block of the super-operator generating one step of the Floquet evolution).
+                Sparse Hermitian matrix representing the Hamiltonian (e.g., a parity
+                block of the super-operator generating one step of the Floquet
+                evolution).
 
             Returns
             -------
@@ -1645,7 +1821,9 @@ class OpGrowthOTSS():
                 Sparse matrix representing exp(-iH).
 
             blocks: list of tuples
-                List of tuples, where each tuple contains the indices of the basis states in a block and the corresponding dense matrix exp(-iH_block) for that block.
+                List of tuples, where each tuple contains the indices of the basis
+                states in a block and the corresponding dense matrix exp(-iH_block) for
+                that block.
 
             Example
             -------
