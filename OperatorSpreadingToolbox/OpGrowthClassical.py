@@ -5,7 +5,7 @@ A few notes regarding this module:
    the classical state dynamics of the kicked LMG model, as explained in Sec. II.B and
    Appendix B of the paper, and (ii) to provide a set of functions to study the
    classical operator dynamics of the kicked LMG model. Note that the latter is not
-   discussed in the paper, and should be included in a future work (PhD thesis of N. De
+   discussed in the paper, and will be included in a future work (PhD thesis of N. De
    Ro). In particular, the classical operator maps use their own conventions: their
    parameters and Lyapunov exponents should therefore not be compared directly with
    those of the state maps.
@@ -13,8 +13,8 @@ A few notes regarding this module:
    directly implemented in the functions of this module.
 3. The parameter J that appears in the functions of this module is the unrescaled J
    parameter of the LMG model, i.e., the numerator of J / sqrt(N).
-4. The parameter \tau is set to \tau = 1 throughout the analysis, see OpGrowthOTSS.py
-   for more details.
+4. For the state dynamics, the parameter \tau is set to \tau = 1 throughout the
+   analysis, see OpGrowthOTSS.py for more details.
 5. For the operator dynamics, the phase space vectors are ordered as (q_0, q_1, q_2,
    q_3, p_0, p_1, p_2, p_3).
 """

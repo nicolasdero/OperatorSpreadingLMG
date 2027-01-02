@@ -10,5 +10,7 @@ dependencies:
   - joblib
   - sympy
   - ipykernel
+  - notebook
+  - pip
   - pip: 
     - quspin

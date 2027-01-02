@@ -1,6 +1,7 @@
 from OperatorSpreadingToolbox.util import spin_operators
 
 import numpy as np
+import math
 import scipy.sparse.linalg as la
 from scipy.sparse import csr_matrix
 from scipy.special import factorial
@@ -14,7 +15,7 @@ from joblib import Parallel, delayed
 from quspin.basis import boson_basis_1d
 from quspin.operators import hamiltonian, exp_op
 
-# Note: Equation numbers refer to the v1 version of https://arxiv.org/abs/2612.46790
+# Note: Equation numbers refer to the version 1 of https://arxiv.org/abs/2612.46790
 
 @njit
 def Hamiltonian_sparse_construction_Z(N: int, h: float, basis: np.ndarray, lookup: Dict) -> tuple:
@@ -276,7 +277,7 @@ class OpGrowthOTSS():
         basis_type: str, optional
             The type of basis to use for the OTSS. Can be either "QS" for the QuSpin
             basis or "explicit" for the explicit basis. Default is "QS". Note that both
-            bases contain exactly the same states, but they are ordered differently. 
+            bases contain exactly the same states, in the same order. 
         """
         if not isinstance(N, (int, np.integer)):
             raise TypeError("The number of spins N must be an integer.")
@@ -471,8 +472,7 @@ class OpGrowthOTSS():
     def OTSS_basis_QS(self) -> boson_basis_1d:
         r"""
         QuSpin construction of the basis of the OTSS of dimension D. Note that the basis
-        is ordered differently than the explicit basis, but it contains exactly the same
-        states.
+        contains exactly the same states as the explicit basis, in the same order.
 
         Returns
         -------
@@ -684,8 +684,7 @@ class OpGrowthOTSS():
         Computes the operator growth (average Pauli weight of the operator) in the OTSS
         representation using the QuSpin basis, see Eq. (54) of the paper, for the
         integrable (time-independent Hamiltonian) dynamics. Recall that the QuSpin basis
-        is ordered differently than the explicit basis, but it contains exactly the same
-        states.
+        contains exactly the same states as the explicit basis, in the same order.
 
         Parameters
         ----------
@@ -1131,11 +1130,11 @@ class OpGrowthOTSS():
         H_plus_op_array: np.ndarray (of shape (self.D, self.D))
             Dense matrix representation of the \hat{H}_+ super-operator in the OTSS.
 
-        S3_left: np.ndarray (of shape (self.D, self.D))
+        S3_left_op_array: np.ndarray (of shape (self.D, self.D))
             Dense matrix representation of the (\hat{S}^3_+ - \hat{S}^3_-) / 2
             super-operator in the OTSS.
 
-        S3_right: np.ndarray (of shape (self.D, self.D))
+        S3_right_op_array: np.ndarray (of shape (self.D, self.D))
             Dense matrix representation of the (\hat{S}^3_+ + \hat{S}^3_-) / 2
             super-operator in the OTSS.
 
@@ -1548,6 +1547,35 @@ class OpGrowthOTSS():
         p_O_max_result = p_O_S @ p_S_max
 
         return p_O_max_result
+
+    def S_star(self) -> float:
+        r"""
+        Computes S^*(N), defined in Eq. (A5) of the paper, for a positive integer N.
+
+        Note: math.lgamma(x) returns ln Γ(x)
+
+        Returns
+        -------
+        S_star_value: float    
+            S^*(N) value for the given N.
+
+        Example
+        -------
+        >>> model_OTSS = OpGrowthOTSS(10, 1, 1, [[2, 1]], basis_type = "explicit")
+        >>> model_OTSS.S_star()
+        np.float64(2.083984374999999)
+        """
+        if self.N % 2 == 0:
+            ratio = math.exp(math.lgamma((1 + self.N) / 2) - math.lgamma(1 + self.N / 2))
+            S_star_value = - 0.5 + (1 + 2 * self.N) / (2 * np.sqrt(np.pi)) * ratio
+
+            return S_star_value
+        
+        else:
+            ratio = math.exp(math.lgamma(1 + self.N / 2) - math.lgamma((1 + self.N) / 2))
+            S_star_value = - 0.5 + 2 / np.sqrt(np.pi) * ratio
+
+            return S_star_value
 
     def eigenoperators(self, epsilon: float) -> np.ndarray:
         r"""
